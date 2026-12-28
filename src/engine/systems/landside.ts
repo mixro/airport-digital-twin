@@ -42,6 +42,8 @@ export const landside: Module<LandsideState> = {
     if (s.park > LAND.park * 0.8) s.park -= dt / 90; // people who parked for some days go home
     // Taxis and buses
     const come = (LAND.taxi * (ctx.fault('TAXI-1', 'taxi_short') ? 0.15 : 1) * (s.jam > 20 ? 0.5 : 1) * (s.taxi.q > 6 ? 1.6 : 1) * dt) / 3600; s.taxi.n = Math.min(LAND.rank, s.taxi.n + come); const go = Math.min(s.taxi.q, s.taxi.n, dt / 12); s.taxi.q -= go; s.taxi.n -= go; s.want += go; s.taxi.wait = s.taxi.q / Math.max(0.2, (come * 60) / dt);
+    // With more buses, a part of the long taxi queue changes to the bus.
+    if (s.bus.extra && s.taxi.wait > 15 && s.bus.q < LAND.busSeats * 1.5) { const x = Math.min(s.taxi.q, (dt * 3) / 60); s.taxi.q -= x; s.bus.q += x * 1.6; }
     const every = LAND.busEvery / (s.bus.extra ? 2 : 1); if (t >= s.bus.next) { s.bus.n++; s.bus.q = Math.max(0, s.bus.q - LAND.busSeats); s.bus.next = t + every + Math.min(900, s.delay * 0.5); } s.bus.wait = ((s.bus.next - t) / 60) + (Math.floor(s.bus.q / LAND.busSeats) * every) / 60;
     ctx.setPoint('ROAD-1.flowveh', Math.min(s.rate, cap)); ctx.setPoint('ROAD-1.speed', s.speed); ctx.setPoint('ROAD-1.roaddelay', s.delay / 60); ctx.setPoint('KERB-1.used', Math.min(100, (100 * (s.kerb.length + s.kq)) / LAND.bays)); ctx.setPoint('CARPARK-1.used', (100 * s.park) / LAND.park); ctx.setPoint('PBG-1.queue', Math.floor(s.pq));
     ctx.setPoint('TAXI-1.wait', s.taxi.wait); ctx.setPoint('TAXI-1.queue', Math.floor(s.taxi.q)); ctx.setPoint('BUS-1.wait', Math.max(0, s.bus.wait)); ctx.setPoint('BUS-1.queue', s.bus.q);

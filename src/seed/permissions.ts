@@ -13,7 +13,7 @@ const belts: Role[] = ['admin', 'duty', 'engineer', 'terminal', 'student'];
 export const PERMISSIONS: Record<string, readonly Role[]> = {
   'alarm.ack': everyone, 'alarm.comment': everyone, 'alarm.shelve': ['admin', 'duty', 'engineer', 'student'],
   'ctl.mode': belts, 'ctl.out': belts, 'ctl.sp': plant,
-  'rwy.use': atc, 'rwy.close': atc, 'rwy.inspect': atc, 'twy.close': atc, 'stand.close': atc, 'atc.auto': atc,
+  'rwy.use': atc, 'rwy.close': atc, 'rwy.inspect': atc, 'rwy.recover': atc, 'twy.close': atc, 'stand.close': atc, 'atc.auto': atc,
   'flight.hold': atc, 'flight.push': atc, 'flight.stand': atc, 'flight.route': atc, 'flight.goaround': atc, 'flight.divert': atc, 'flight.cancel': teacher, 'flight.emergency': teacher,
   'vehicle.out': teacher, 'fleet.out': teacher,
   'pax.sign': terminal, 'pax.egates': terminal, 'pax.call': terminal, 'pax.wait': terminal, 'pax.close': terminal,

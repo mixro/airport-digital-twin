@@ -14,6 +14,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 6. Fuel, fire and rescue | Finished: road tankers, three tanks, pumps, filters and an underground ring with valves; fuel account, tightness test, leak, spill and emergency stop; storm drains, oil separator, pond and flooded taxiway; nine fire zones with an eleven-step plan of command and proof; rescue vehicles, drills, aircraft fire and fire category; three pages, 3D drawing of fire, smoke, foam and water, and three lessons |
 | 7 Building services | Finished: heating and cooling, water, lifts and escalators, IT, security, lighting and energy, with pages, 3D equipment, faults and six lessons |
 | 8 Operations center | Finished: overview with status, decisions and controls for the whole day; cargo terminal, access road, parking, taxis and buses; job orders, technicians, spare parts and planned work; reports with live data and marked synthetic history; rights table; cargo hall, road traffic and technicians in 3D; four lessons |
+| 9 Simulation Center | Finished: 49 scenarios in ten groups with own time, traffic, weather, seed and extra faults; automatic and guided mode; a control bar on every page; the same day without the fault, without an answer and with a good plan in a second worker; going back, watching again and deciding again; result, debrief and reaction times |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -71,7 +72,19 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - `src/engine/systems/records.ts` writes one record each hour. Days before the start are made from the seed (`historyDay`) and are always called synthetic.
 - An alarm can have `hold`: the seconds without the condition before it ends. It stops alarms that come and go.
 
+- A scenario is a list of commands with a time (`src/learn/scenarios.ts`). It never sets a result. `src/learn/run.ts` sends the commands to the engine and measures.
+- Commands of a scenario carry `sc: 1`, commands of the good plan `sc: 2`. The debrief shows only commands without this mark as the work of the student.
+- A stage begins 20 seconds after its event, so the first alarms are visible when guided mode stops.
+- `tests/scenarios-1` to `-4` run every scenario to its end three times: normal, without an answer and with the good plan. Each scenario has a `proof`: the alarm and the figure that must become worse.
+- A cooling plant without water flow keeps its cooling water below the air temperature, and starts again when the chilled water is warm. Before, it could not start again on a hot day.
+- In fog, departures need a larger gap to arrivals and only three aircraft taxi at the same time.
+
 ## Open work and known limits
+
+- The good plan of a scenario is one good answer, not proved to be the best one. Some scenarios have no plan, because no command shortens them.
+- The cost in the result uses teaching prices, not real prices.
+- Going back in time works in steps of five simulated minutes.
+- Scenarios are checked with seed 2027. Other seeds and own settings can give weaker or stronger effects.
 
 - Cargo moves in lots of up to four units. Customs, dangerous goods and single parcels are not modelled.
 - The road is one flow with one capacity. Cars in 3D follow the flow and the speed, but they are not the cars of single passengers.

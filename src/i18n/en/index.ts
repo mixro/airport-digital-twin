@@ -10,5 +10,6 @@ import { building } from './building';
 import { digital } from './digital';
 import { operations } from './operations';
 import { lessons } from './lessons';
+import { scenarios } from './scenarios';
 
-export const en: Record<string, string> = { ...ui, ...core, ...places, ...scene, ...traffic, ...people, ...power, ...safety, ...building, ...digital, ...operations, ...lessons };
+export const en: Record<string, string> = { ...ui, ...core, ...places, ...scene, ...traffic, ...people, ...power, ...safety, ...building, ...digital, ...operations, ...lessons, ...scenarios };

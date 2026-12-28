@@ -44,7 +44,7 @@ export function useDecisions(): Decision[] {
     const f = why(a), k = f ? `f${f.id}` : `r${a.root}`; if (used.has(k)) continue; used.add(k); if (!f && a.prio === 4) continue;
     const id = f?.target ?? a.asset, sys = REGISTRY.assets.get(id)?.system ?? 'core', repair = f ? canRepair(f.type) : false, job = mt?.wo.some((w) => w.asset === id && w.st !== 'done');
     out.push({ key: k, prio: a.prio, title: t(`alarm.${a.code}`), text: f && f.target !== a.asset ? `${nameOf(a.asset)}. ${t('why.root')}: ${nameOf(id)}` : nameOf(a.asset), path: SYSTEM_PATH[sys], since: a.since,
-      act: repair || job ? <RepairButton id={id} /> : f?.type === 'road_accident' ? <CmdButton type="road.clear" target="ROAD-1">{t('ls.tow')}</CmdButton> : f && ['rwy_debris', 'rwy_birds'].includes(f.type) ? <CmdButton type="rwy.inspect" target="RWY-1">{t('os.inspect')}</CmdButton> : undefined });
+      act: repair || job ? <RepairButton id={id} /> : f?.type === 'road_accident' ? <CmdButton type="road.clear" target="ROAD-1">{t('ls.tow')}</CmdButton> : f && ['rwy_disabled', 'twy_blocked'].includes(f.type) ? <CmdButton type="rwy.recover" target="RWY-1">{t('cmd.rwy.recover')}</CmdButton> : f && ['rwy_debris', 'rwy_birds'].includes(f.type) ? <CmdButton type="rwy.inspect" target="RWY-1">{t('os.inspect')}</CmdButton> : undefined });
   }
   for (const f of Object.values(tr?.flights ?? {})) {
     const A = pax?.acc[f.id], miss = A ? A.bk - A.ab - A.ms : 0;

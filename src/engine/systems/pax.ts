@@ -322,7 +322,8 @@ function staffing(ctx: Ctx, s: PaxState, tr: TrafficState) {
 }
 /** Takes the plan or the manual number and checks the people on duty. */
 function apply(ctx: Ctx, s: PaxState) {
-  const left: Record<Pool, number> = { ...STAFF };
+  const short = ctx.fault('SEC-W', 'staff_short'), left = Object.fromEntries(Object.entries(STAFF).map(([k, n]) => [k, Math.round(n * (1 - short * 0.6))])) as Record<Pool, number>;
+  ctx.alarm('SEC-W', 'PX_STAFF', short > 0, ctx.faultEvent('SEC-W', 'staff_short'));
   for (const manual of [true, false]) for (const d of GROUPS) {
     if (!d.pool) continue;
     const id = `${d.id}.open`; ctx.output(id, s.g[d.id].auto);

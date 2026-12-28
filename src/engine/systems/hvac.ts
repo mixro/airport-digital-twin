@@ -29,7 +29,7 @@ function plant(ctx: Ctx, s: HvacState, w: WeatherState, coil: number, dt: number
   // How many chillers? One more when the water gets warm or the running ones are full. One less when the others can carry the load.
   const share = on.length ? coil / (on.length * PLANT.kw) : 9, want = on.length;
   s.tm.up = coil > 60 && (share > 0.93 || s.sup > sp + 1.4) ? s.tm.up + dt : 0; s.tm.down = want > 1 && coil < (want - 1) * PLANT.kw * 0.78 && s.sup < sp + 0.8 ? s.tm.down + dt : 0;
-  let n = want; if (!want && coil > 60) n = 1; else if (s.tm.up > 180 && run.length === on.length) { n = want + 1; s.tm.up = 0; } else if (s.tm.down > 600) { n = want - 1; s.tm.down = 0; }
+  let n = want; if (!want && (coil > 60 || s.sup > sp + 3)) n = 1; else if (s.tm.up > 180 && run.length === on.length) { n = want + 1; s.tm.up = 0; } else if (s.tm.down > 600) { n = want - 1; s.tm.down = 0; }
   n = Math.min(5, Math.max(0, Math.round(ctx.output('CHP-1.stage', n))));
   const order = [...CHILLERS].sort((a, b) => Number(s.ch[b]!.man ?? 0) - Number(s.ch[a]!.man ?? 0) || s.ch[a]!.hours - s.ch[b]!.hours);
   let have = on.length;
@@ -54,7 +54,8 @@ function plant(ctx: Ctx, s: HvacState, w: WeatherState, coil: number, dt: number
   s.ret += ((coil - q) * dt) / (PLANT.chw * 1000 * CP); s.sup = s.flow ? s.ret - q / (s.flow * CP) : s.ret; s.ret = Math.min(32, s.ret);
   // Cooling water: the towers give the heat to the outside air. They lose water by evaporation.
   const wb = wetBulb(w.temp, w.rh), fans = CHILLERS.filter((id, i) => ['start', 'run'].includes(s.ch[id]!.st) && !ctx.fault(`CT-${i + 1}`, 'towerfan_fail')).length, tower = s.basin > 3 && s.flow ? Math.max(0, (s.cw - wb) * PLANT.tower * (fans + (act.length - Math.min(act.length, fans)) * 0.12) * Math.min(1, s.basin / 15)) : 0;
-  s.cw += ((q + comp - tower) * dt) / (PLANT.cw * 1000 * CP); if (!s.flow) s.cw += (w.temp - s.cw) * 0.0006 * dt; s.make = tower / 2450 * 1.25; // evaporation and drain
+  s.cw += ((q + comp - tower) * dt) / (PLANT.cw * 1000 * CP); if (!s.flow) s.cw += (wb + (w.temp - wb) * 0.3 - s.cw) * 0.0006 * dt; // a wet tower basin at rest stays well below the air temperature
+  s.make = tower / 2450 * 1.25; // evaporation and drain
   const got = (ctx.state.mods.utility as { cool?: number } | undefined)?.cool ?? 1; s.basin = Math.min(100, Math.max(0, s.basin + ((got - 1) * s.make * dt) / 120 + (got > 0.9 && s.basin < 100 ? 0.02 * dt : 0)));
   s.sum.coil += (coil * dt) / 3600; s.sum.ch += (q * dt) / 3600; s.sum.comp += (comp * dt) / 3600; s.sum.tower += (tower * dt) / 3600;
   CHILLERS.forEach((id, i) => {

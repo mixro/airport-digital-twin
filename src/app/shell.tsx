@@ -9,6 +9,7 @@ import { hms, utcHms } from '@/engine/time';
 import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
+import { SimBar } from './components/simbar';
 import { LessonPlayer } from './components/lesson';
 import { useAlarmCount } from './components/status';
 import { WhyDialog } from './components/why';
@@ -103,6 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="btn border-transparent px-2" aria-label={t('top.theme')} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}</button>
         </div>
       </header>
+      <SimBar />
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         <LessonPlayer />
         <nav aria-label={t('nav.main')} className={`noprint hidden shrink-0 overflow-y-auto border-r border-line bg-panel py-2 md:block ${navIcons ? 'w-14' : 'w-56'}`}>
