@@ -7,6 +7,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | Phase | State |
 | --- | --- |
 | 1. Foundation | Finished: app shell, phone layout, engine in a worker, clock and speeds, seed files, alarms with causes, control bank, recorder with rewind, language files |
+| 2. The airport in 3D | Finished: true-scale site, terminal with five levels inside, tower, cargo, energy centre, fuel farm, airfield lamps driven by circuit current, day and night, rain, fog and storm, eight camera views, search, viewpoints, map, list view, asset panel with supply path |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -29,6 +30,12 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - The simulation epoch is 15 March 2027, 00:00 local time (UTC+3). Times are stored in seconds from this UTC instant.
 - The session is saved in IndexedDB every 20 seconds. A new build of the app starts a new session.
 - Add `?fresh` to the address for a new session, and `seed`, `hour` and `weather` to choose its start.
+
+- The site, buildings, taxi graph, roads and rooms come from `src/seed/site.ts`. The engine and the 3D scene use the same numbers.
+- 3D scene: `src/scene/world.ts` holds the scene; each system adds one layer in `src/scene/layers.ts`. Ground layers share one plane and are drawn in a fixed order, so markings cannot flicker.
+- Every asset without its own drawing appears as a box from `src/scene/equipment.ts`.
+- Flood lights are a shader term, not real light sources, so 16 masts cost nothing extra.
+- Add `quality=high`, `view`, `lvl`, `asset`, `vp` or `cam` to the address of `/3d` to choose the picture.
 
 ## Open work and known limits
 

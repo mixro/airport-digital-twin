@@ -10,11 +10,12 @@ import { Alarms } from './pages/Alarms';
 import { Trends } from './pages/Trends';
 
 const Admin = lazy(() => import('./pages/Admin'));
+const Airport3D = lazy(() => import('./pages/Airport3D'));
 
 function Soon({ id, phase }: { id: string; phase: number }) {
   return <Page id={id}><div className="rounded-lg border border-line bg-panel p-6"><h2 className="font-semibold">{t('soon.title')}</h2><p className="mt-1 text-muted">{t('soon.text', { n: phase })}</p></div></Page>;
 }
-const BUILT: Record<string, React.ReactNode> = { overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin /> };
+const BUILT: Record<string, React.ReactNode> = { overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin />, airport3d: <Airport3D /> };
 
 export function App() {
   const ready = useTwin((s) => s.snap !== null);

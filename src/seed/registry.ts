@@ -1,13 +1,15 @@
 import type { Registry, Module } from '@/engine/context';
 import type { Pack } from './define';
 import { corePack } from './core';
+import { structuresPack } from './structures';
 import { PERMISSIONS } from './permissions';
 import { weather } from '@/engine/systems/weather';
+import { agl } from '@/engine/systems/agl';
 import { supply } from '@/engine/systems/supply';
 
-export const PACKS: Pack[] = [corePack];
+export const PACKS: Pack[] = [corePack, structuresPack];
 /** The order matters: supply first, then the systems that need it. */
-export const MODULES: Module[] = [weather, supply] as Module[];
+export const MODULES: Module[] = [weather, supply, agl] as Module[];
 
 function unique<T>(what: string, list: T[], key: (x: T) => string): Map<string, T> {
   const m = new Map<string, T>();

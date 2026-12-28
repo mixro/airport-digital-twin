@@ -46,3 +46,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
   [data-theme] { --bg: #fff; --panel: #fff; --ink: #000; --muted: #333; --line: #999; }
   main { overflow: visible !important; }
 }
+
+.d3label { position: absolute; top: 0; left: 0; pointer-events: auto; white-space: nowrap; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; padding: 1px 7px; font-size: 12px; line-height: 18px; background: rgb(12 22 27 / 0.78); color: #eef4f6; border: 1px solid rgb(255 255 255 / 0.2); cursor: pointer; }
+.d3label[data-tone='warn'] { background: #f2b23c; color: #1c1503; font-weight: 600; }
+.d3label[data-tone='crit'] { background: #b3261e; color: #fff; font-weight: 600; }

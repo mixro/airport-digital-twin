@@ -11,7 +11,7 @@ export function t(key: string, data?: Args): string {
   if (s === undefined) return key;
   return data ? s.replace(/\{(\w+)\}/g, (_, k: string) => String(data[k] ?? '')) : s;
 }
-export const assetName = (a: AssetDef | undefined, id = '') => (a ? `${t(`kind.${a.kind}`)} ${a.tag}`.trim() : id);
+export const assetName = (a: AssetDef | undefined, id = '') => (!a ? id : a.kind === 'room' ? t(`room.${a.tag}`) : `${t(`kind.${a.kind}`)} ${a.tag}`.trim());
 
 /** Text of one event. Values that are keys themselves (weather preset, alarm code, command) are translated too. */
 export function eventText(e: SimEvent, nameOf: (id: string) => string): string {
