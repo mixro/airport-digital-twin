@@ -8,6 +8,8 @@ import { t } from '@/i18n';
 import type { WeatherState } from '@/engine/systems/weather';
 import { fmt, Status } from '../components/ui';
 import { DelayReasons, usePunctuality } from '../components/punctuality';
+import { mainSource, usePower } from '../components/power';
+import { useNav } from '../components/airfield';
 import type { TrafficState } from '@/engine/systems/traffic';
 
 export function Overview() {
@@ -18,6 +20,7 @@ export function Overview() {
   const pts = useTwin((s) => s.snap?.points);
   const events = useTwin((s) => s.events);
   const val = (id: string) => pts?.[id]?.v ?? 0, sec = Math.max(val('SEC-W.wait'), val('SEC-E.wait')), left = val('BHS-1.leftbags');
+  const pw = usePower(), src = pw && mainSource(pw), nav = useNav(), cat = nav?.cat[tr?.rwy.use ?? '09'] ?? 0;
   const dead = Object.values(supply ?? {}).filter((s) => !s.on).length;
   return (
     <Page id="overview">
@@ -27,8 +30,8 @@ export function Overview() {
         <Tile label={t('point.people')} value={fmt(val('BLD-T.people'), 0)} sub={`${t('point.missed')}: ${fmt(val('BLD-T.missed'), 0)}`} />
         <Tile label={t('kind.security')} value={`${fmt(sec, 0)} min`} tone={sec > 20 ? 'crit' : sec > 12 ? 'warn' : 'ok'} sub={t('point.wait')} />
         <Tile label={t('point.inside')} value={fmt(val('BHS-1.inside'), 0)} tone={left > 50 ? 'warn' : 'ok'} sub={`${t('point.leftbags')}: ${fmt(left, 0)}`} />
-        <Tile label={t('ov.weather')} value={wx ? t(`wx.${wx.preset}`) : '–'} sub={wx && `${fmt(wx.temp, 0)} °C, ${fmt(wx.windDir, 0)}° ${fmt(wx.windKt, 0)} kt`} />
-        <Tile label={t('ov.power')} value={dead ? `${dead}` : t('c.on')} tone={dead ? 'warn' : 'ok'} />
+        <Tile label={t('ov.weather')} value={wx ? t(`wx.${wx.preset}`) : '–'} sub={wx && `${fmt(wx.temp, 0)} °C, ${fmt(wx.windDir, 0)}° ${fmt(wx.windKt, 0)} kt. ${t('nv.cat')}: ${t(`cat.${['none', 'one', 'two'][cat]}`)}`} />
+        <Tile label={t('el.source')} value={src ? <Status tone={src.tone}>{t(`el.src.${src.key}`)}</Status> : '–'} sub={dead ? t('el.deadBoards', { n: dead }) : t('el.allOn')} />
         <Tile label={t('ov.alarms')} value={String(alarms.length)} tone={alarms.length ? 'warn' : 'ok'} />
       </div>
       <div className="grid gap-3 xl:grid-cols-2">

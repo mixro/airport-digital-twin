@@ -14,3 +14,6 @@
 | Security lane | 150 to 230 passengers an hour for each lane (US examples); the model uses about 165 | [Study of airport checkpoints, PMC9169447](https://pmc.ncbi.nlm.nih.gov/articles/PMC9169447/) | 2026-12-28 |
 | Comfort in queues | The method (space, waiting time and seats) follows the IATA level of service idea. The limits in the model are our own round numbers, because the official table is not public | [IATA best practice paper](https://www.iata.org/contentassets/d1d4d535bf1c4ba695f43e9beff8294f/iata-level-of-service-paper-best-practice.pdf) | 2026-12-28 |
 | Service times, staff numbers, belt speeds, walking speeds | Teaching values chosen for this airport | No single source | – |
+| Landing categories | Category I: 200 ft and 550 m. Category II: 100 ft and 300 m. A monitor switches a wrong signal off | [SKYbrary, ILS](https://skybrary.aero/articles/instrument-landing-system-ils) | 2026-12-28 |
+| Current steps of a lighting regulator | 2.8, 3.4, 4.1, 5.2 and 6.6 A | [FAA AC 150/5345-10H](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150_5345-10H.pdf) | 2026-12-28 |
+| Light output of each step, loads of the boards, generator size, battery time | Teaching values chosen for this airport | No single source | – |

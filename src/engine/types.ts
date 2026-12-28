@@ -122,5 +122,6 @@ export interface EngineState {
   points: Record<string, PointValue>;
   ctl: Record<string, ControlState>;
   supply: Record<string, Supply>;
+  draw: Record<string, number>; // present electrical power of machines, in kW
   mods: Record<string, unknown>;
 }

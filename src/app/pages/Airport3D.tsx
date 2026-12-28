@@ -44,6 +44,7 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
     if (vp && VIEWPOINTS[vp]) world.rig.set(VIEWPOINTS[vp], true);
     if (v && VIEWS.includes(v)) world.rig.set({ view: v, ...(l ? { level: l } : {}) }, true);
     if (c) { const n = c.split(',').map(Number); if (n.length === 8 && n.every(Number.isFinite)) world.rig.set({ tx: n[0]!, tz: n[1]!, dist: n[2]!, yaw: n[3]!, pitch: n[4]!, look: n[5]!, tilt: n[6]!, nm: n[7]! }, true); }
+    for (const k of (params.get('show') ?? '').split(',').filter(Boolean)) { world.show[k] = true; setShow({ ...world.show }); }
     if (a) { select(a); if (!c) goTo(world, a); }
     if (innerWidth >= 768 && innerWidth < 1500) setPref({ navIcons: true });
     // The link is read again when it changes, for example by a lesson.

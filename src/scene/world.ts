@@ -14,6 +14,7 @@ import { Sky } from './sky';
 import { CameraRig, type View } from './cameras';
 import { Batch, disposeTree } from './batch';
 import { LAYERS } from './layers';
+import { powerLights } from './flood';
 
 /** A moving object that a person can select, follow and label. */
 export interface Item { id: string; label: string; x: number; y: number; z: number; yaw: number; size: [number, number, number]; tone?: 'ok' | 'warn' | 'crit'; indoor?: Level; minor?: boolean; quiet?: boolean }
@@ -85,7 +86,7 @@ export class World {
     if (g.view === 'walk' && g.wy !== 0 && g.wz > 335) { this.sky.hemi.color.set('#fff6e6'); this.sky.hemi.groundColor.set('#b3a58c'); this.sky.hemi.intensity = 1.5; }
     this.wetness += (Math.min(1, w.rain / 4) - this.wetness) * Math.min(1, dt * 0.6); this.ground.wet(this.wetness);
     const night = 1 - this.sky.day, dark = Math.max(night, THREE.MathUtils.clamp((w.cloud - 0.8) * 1.5, 0, 0.3));
-    this.build.night(dark);
+    this.build.night(dark); powerLights((b) => snap.supply[b]?.on !== false);
     this.extras.update({ dir: w.windDir, kt: w.windKt }, dark, 0.35 + 0.35 * this.sky.day, now / 1000);
     const lv: Record<string, { light: number; failed: number }> = {};
     for (const c of CIRCUITS) lv[c.id] = { light: amps2light(agl.c[c.id]?.amps ?? 0), failed: agl.c[c.id]?.failed ?? 0 };

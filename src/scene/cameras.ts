@@ -10,6 +10,7 @@ export const VIEWPOINTS: Record<string, Partial<CamState>> = {
   site: { view: 'overview', tx: 0, ty: 0, tz: 260, dist: 2700, yaw: 0, pitch: 0.95 },
   apron: { view: 'overview', tx: -60, ty: 0, tz: 430, dist: 420, yaw: -0.5, pitch: 0.45 },
   runway: { view: 'overview', tx: -1650, ty: 0, tz: 0, dist: 420, yaw: -1.45, pitch: 0.28 },
+  final: { view: 'overview', tx: -2600, ty: 0, tz: 0, dist: 1500, yaw: -0.9, pitch: 0.3 },
   checkin: { view: 'inside', level: 'L1', tx: 0, ty: 6, tz: 664, dist: 95, yaw: 0.35, pitch: 0.75 },
   security: { view: 'inside', level: 'L1', tx: 0, ty: 6, tz: 640, dist: 75, yaw: -0.4, pitch: 0.8 },
   baggage: { view: 'inside', level: 'B1', tx: 50, ty: -6, tz: 640, dist: 130, yaw: 0.3, pitch: 0.85 },

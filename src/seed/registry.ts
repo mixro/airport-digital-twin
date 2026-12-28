@@ -1,22 +1,15 @@
-import type { Registry, Module } from '@/engine/context';
+import type { Registry } from '@/engine/context';
 import type { Pack } from './define';
 import { corePack } from './core';
 import { structuresPack } from './structures';
 import { PERMISSIONS } from './permissions';
-import { weather } from '@/engine/systems/weather';
-import { agl } from '@/engine/systems/agl';
-import { traffic } from '@/engine/systems/traffic';
-import { stands } from '@/engine/systems/stands';
-import { pax } from '@/engine/systems/pax';
-import { baggage } from '@/engine/systems/baggage';
 import { trafficPack } from './traffic';
 import { paxPack } from './passengers';
+import { navPack } from './navaids';
 import { bagPack } from './baggage';
-import { supply } from '@/engine/systems/supply';
+import { powerPack } from './power';
 
-export const PACKS: Pack[] = [corePack, structuresPack, trafficPack, paxPack, bagPack];
-/** The order matters: supply first, then the systems that need it. */
-export const MODULES: Module[] = [weather, supply, agl, traffic, stands, pax, baggage] as Module[];
+export const PACKS: Pack[] = [corePack, powerPack, structuresPack, trafficPack, paxPack, bagPack, navPack];
 
 function unique<T>(what: string, list: T[], key: (x: T) => string): Map<string, T> {
   const m = new Map<string, T>();

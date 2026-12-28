@@ -19,7 +19,7 @@ const clamp = THREE.MathUtils.clamp, ramp = (x: number, a: number, b: number) =>
 const part = (parent: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)).premultiply(parent);
 
 /** Lights and smoke: soft points with their own size and colour. */
-class Glows {
+export class Glows {
   readonly points: THREE.Points; private n = 0; private p: THREE.BufferAttribute; private c: THREE.BufferAttribute; private s: THREE.BufferAttribute;
   constructor(readonly max: number, add: boolean) {
     const g = new THREE.BufferGeometry(), dyn = (k: number) => { const a = new THREE.BufferAttribute(new Float32Array(max * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };

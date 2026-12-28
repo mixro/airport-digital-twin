@@ -18,5 +18,7 @@ export const PERMISSIONS: Record<string, readonly Role[]> = {
   'vehicle.out': teacher, 'fleet.out': teacher,
   'pax.sign': terminal, 'pax.egates': terminal, 'pax.call': terminal, 'pax.wait': terminal, 'pax.close': terminal,
   'bag.stop': belts, 'bag.start': belts, 'bag.estop': everyone, 'bag.reset': belts, 'bag.isolate': belts, 'bag.clear': belts, 'bag.release': belts, 'bag.divert': belts, 'bag.makeup': belts,
+  'el.switch': plant, 'el.reset': plant, 'el.ground': plant, 'el.auto': plant, 'gen.start': plant, 'gen.stop': plant, 'gen.auto': plant,
+  'agl.bar': [...atc, 'engineer'], 'agl.all': [...atc, 'engineer'],
   'weather.set': teacher, 'fault.add': teacher, 'fault.clear': plant,
 };

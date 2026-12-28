@@ -3,7 +3,7 @@ import type { Flight, Reason, Task, TaskKey } from '../flights';
 import { PARKED } from '../flights';
 import { at, atRest, getPath, startMover, stepMover, type Mover } from '../motion';
 import { TYPES } from '@/seed/fleet';
-import { STAND } from '@/seed/site';
+import { STAND, STANDS } from '@/seed/site';
 import { addReason, flEvent, setState, type TrafficState } from './traffic';
 import type { WeatherState } from './weather';
 
@@ -50,6 +50,7 @@ export const TASK_ORDER = Object.keys(TASKS) as TaskKey[];
 export type Gate = (ctx: Ctx, f: Flight, k: TaskKey) => { rate: number; why?: string; ev?: number; reason?: Reason } | undefined;
 export const GATES: Gate[] = [
   // Lightning stops all work on the open apron.
+  (ctx, f, k) => (contact(f) && (k === 'bridge' || k === 'bridgeoff') && !ctx.powered(`LV-P${f.stand[0]}-E`) ? { rate: 0, why: 'nopower', ev: ctx.supplyEvent(`LV-P${f.stand[0]}-E`), reason: 'power' } : undefined),
   (ctx, f, k) => { const w = ctx.mod<WeatherState>('weather'); return w.lightning && !(contact(f) && (k === 'deboard' || k === 'board' || k === 'clean')) ? { rate: 0, why: 'lightning', ev: w.ev, reason: 'weather' } : undefined; },
 ];
 
@@ -169,6 +170,7 @@ export const stands: Module<StandsState> = {
       if (!done('gpu') || GPU_OFF.some((g) => g(ctx, f))) f.apu += (TYPES[f.type]!.apu * 2) / 3600;
     }
     if (t % 10 === 0) {
+      for (const S of STANDS) if (S.contact) { const f = parked.find((q) => q.stand === S.id); ctx.use(`STAND-${S.id}`, f && f.tasks!.find((q) => q.k === 'gpu')!.st === 2 && f.tasks!.find((q) => q.k === 'bridgeoff')!.st < 2 ? (S.size === 'E' ? 95 : 42) : 1); }
       ctx.setPoint('GSE-1.busy', (100 * list.filter((v) => v.f).length) / list.length); ctx.setPoint('GSE-1.standsused', parked.length);
       const late = tr.done.filter((x) => x.aobt && x.aobt > t - 7200); ctx.setPoint('GSE-1.avgdelay', late.length ? late.reduce((a, x) => a + Math.max(0, x.aobt! - x.std), 0) / late.length / 60 : 0);
       ctx.alarm('GSE-1', 'ST_SHORTAGE', Object.values(s.short).reduce((a, b) => a + b, 0) > 2, ctx.event(tr.rwy.ev)?.id);
@@ -181,8 +183,8 @@ export const stands: Module<StandsState> = {
   },
   view: (_c, s) => s,
 };
-/** Phase 5 adds the state of the fixed ground power here. */
-export const GPU_OFF: ((ctx: Ctx, f: Flight) => boolean)[] = [];
+/** Reasons why the ground power of a stand does not work. */
+export const GPU_OFF: ((ctx: Ctx, f: Flight) => boolean)[] = [(ctx, f) => contact(f) && !ctx.powered(`STAND-${f.stand}`)];
 
 function go(t: number, v: Vehicle, to: string) { if (v.at === to) return; v.m = startMover(t, `V|${v.at}|${to}`, 0, 0, v.m); }
 const spotId = (f: Flight, n: Need) => `${f.stand}:${n.spot}`;

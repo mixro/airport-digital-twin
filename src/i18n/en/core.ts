@@ -25,7 +25,7 @@ export const core: Record<string, string> = {
   'alarm.EL_BOARD_DEAD': 'Board has no power', 'alarm.EL_BOARD_DEAD.means': 'Everything that this board feeds has stopped.',
   'alarm.EL_BOARD_DEAD.check': 'Check the breaker of this board first. Then check the board that feeds it.',
 
-  'fault.board_trip': 'breaker tripped', 'fault.sensor_stuck': 'sensor stuck at the last value',
+  'fault.sensor_stuck': 'sensor stuck at the last value',
 
   'cmd.alarm.ack': 'acknowledge alarm', 'cmd.alarm.comment': 'comment on alarm', 'cmd.alarm.shelve': 'shelve alarm',
   'cmd.ctl.mode': 'change auto/manual', 'cmd.ctl.out': 'change output', 'cmd.ctl.sp': 'change setpoint',

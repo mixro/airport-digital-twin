@@ -109,6 +109,8 @@ export class Ctx {
     const feed = this.reg.assets.get(id)?.feed;
     return feed ? (this.state.supply[feed]?.on ?? true) : true;
   }
+  /** A machine reports the electrical power that it takes now, in kW. */
+  use(id: string, kw: number) { this.state.draw[id] = kw; }
   /** Event that last changed the supply of this asset: the cause to name when it stops. */
   supplyEvent(id: string): number | undefined {
     const s = this.state.supply[id] ?? this.state.supply[this.reg.assets.get(id)?.feed ?? ''];

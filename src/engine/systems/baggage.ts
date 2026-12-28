@@ -138,7 +138,7 @@ function zoneStep(ctx: Ctx, s: BagState, tr: TrafficState, d: ZoneDef, i: number
     if (z.on) { z.on = false; if (!z.jam) z.ev = ctx.emit('bg_stop', d.id, { reason: !power ? 'nopower' : trip ? 'motor' : 'person' }, { cause: !power ? ctx.supplyEvent(d.id) : trip ? ctx.faultEvent(d.id) : ctx.cause ?? z.ev }); }
     z.up = t + 3 + i; // belts start one after the other, so the supply is not overloaded
   } else if (!z.on && t >= z.up) { z.on = true; z.ev = ctx.emit('bg_start', d.id, undefined, { cause: z.ev }); }
-  z.held = false;
+  z.held = false; if (t % 5 === 0) ctx.use(d.id, z.on ? (ctx.asset(d.id).kw ?? 5) * (0.35 + 0.4 * Math.min(1, z.n.length / d.cap)) : 0.1);
   if (!z.on) return;
   const sp = speed(ctx, d); z.c += sp;
   if (d.kind === 'carousel') return;

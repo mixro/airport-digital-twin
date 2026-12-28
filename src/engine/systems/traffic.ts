@@ -1,12 +1,14 @@
 import type { Ctx, Module } from '../context';
 import type { DoneFlight, Flight, FlightState, Reason } from '../flights';
 import { AIR, GONE, OUT, PARKED, PRE } from '../flights';
-import { FINAL, NM, at, atRest, dirOf, edgeBetween, getPath, other, startMover, stepMover, taxiRoute, type Runway } from '../motion';
+import { FINAL, NM, at, atRest, poseAt, dirOf, edgeBetween, getPath, other, startMover, stepMover, taxiRoute, type Runway } from '../motion';
 import { CITY, TYPES } from '@/seed/fleet';
 import { daySchedule, type Plan } from '@/seed/schedule';
-import { RAPID, STAND, STANDS, TAXI_EDGE, TAXI_EDGES, TAXI_NODE } from '@/seed/site';
+import { ENTRIES, RAPID, STAND, STANDS, TAXI_EDGE, TAXI_EDGES, TAXI_NODE } from '@/seed/site';
 import { DAY, localHour } from '../time';
 import type { WeatherState } from './weather';
+import type { NavState } from './navaids';
+import type { AglState } from './agl';
 
 export interface TrafficState {
   days: number[];
@@ -212,13 +214,17 @@ export function runwayBlocked(ctx: Ctx, s: TrafficState): string | undefined {
   for (const k of ['rwy_debris', 'rwy_disabled', 'rwy_incursion', 'rwy_birds']) if (ctx.fault('RWY-1', k)) return k;
   return s.rwy.closed ? 'closed' : undefined;
 }
-/** Landing category from the visibility and the installed equipment. Phase 5 adds the state of the equipment. */
-function category(ctx: Ctx, s: TrafficState): number {
-  const nav = ctx.state.mods.navaids as { cat?: Record<string, number> } | undefined;
-  return nav?.cat?.[s.rwy.use] ?? (s.rwy.use === '09' ? 2 : 1);
+/** Landing category of the runway in use: the navigation model checks signals, lights, sensors and power. */
+const category = (ctx: Ctx, s: TrafficState): number => ctx.mod<NavState>('navaids').cat[s.rwy.use];
+/** If the equipment is the reason that nobody can land, name the equipment and not the weather. */
+function noLanding(ctx: Ctx, s: TrafficState): { why: 'weather' | 'equipment'; ev: number } {
+  const w = ctx.mod<WeatherState>('weather'), best = minima(s.rwy.use === '09' ? 2 : 1), n = ctx.mod<NavState>('navaids');
+  return s.cat < (s.rwy.use === '09' ? 2 : 1) && w.vis >= best.rvr && w.ceiling >= best.dh && w.gustKt < 45 && crosswind(w) < (isWet(w) ? 25 : 33) ? { why: 'equipment', ev: n.ev[s.rwy.use] } : { why: 'weather', ev: w.ev };
 }
 export function minima(cat: number): { rvr: number; dh: number } { return cat === 2 ? { rvr: 300, dh: 100 } : cat === 1 ? { rvr: 550, dh: 200 } : { rvr: 3000, dh: 600 }; }
 export function canLand(ctx: Ctx, s: TrafficState): boolean { const w = ctx.mod<WeatherState>('weather'), m = minima(s.cat); return w.vis >= m.rvr && w.ceiling >= m.dh && w.gustKt < 45 && crosswind(w) < (isWet(w) ? 25 : 33); }
+/** Did a person switch the stop bar in front of this aircraft on? */
+function barsHeld(ctx: Ctx, f: Flight): boolean { const man = ctx.mod<AglState>('agl').man; if (!Object.values(man).some(Boolean) || !f.m) return false; const x = poseAt(f.m, ctx.t, 0).x; return ENTRIES.some((e) => man[e.n] && Math.abs(e.x - x) < 60); }
 const RFF = (ctx: Ctx, f: Flight) => { const r = ctx.state.mods.rescue as { cat?: number } | undefined; return !r?.cat || r.cat >= (TYPES[f.type]!.size === 'E' ? 9 : 6) || !!f.emergency; };
 
 export const traffic: Module<TrafficState> = {
@@ -259,8 +265,8 @@ export const traffic: Module<TrafficState> = {
       while (s.moves.length && s.moves[0]! < t - 3600) s.moves.shift();
     }
     s.cat = category(ctx, s);
-    const land = canLand(ctx, s);
-    ctx.alarm('RWY-1', 'TR_NO_LANDING', !land && !block, w.ev);
+    const land = canLand(ctx, s), nl = noLanding(ctx, s);
+    ctx.alarm('RWY-1', 'TR_NO_LANDING', !land && !block, nl.ev);
     if (R.next && !fl.some((f) => AIR.includes(f.st) || f.st === 'landed' || OUT.includes(f.st))) { R.use = R.next; R.next = undefined; R.ev = ctx.emit('rwy_change', 'RWY-1', { rw: R.use }, { cause: R.wind }); }
 
     // Arrivals: who may start the final approach?
@@ -285,10 +291,10 @@ export const traffic: Module<TrafficState> = {
     inbound.sort((a, b) => Number(!!b.emergency) - Number(!!a.emergency) || a.eta - b.eta);
     const first = inbound.find((f) => f.emergency || standReady(ctx, s, f)) ?? inbound[0];
     if (first) {
-      const why = block && !first.emergency ? 'runway' : R.next ? 'rwy_change' : !land ? 'weather' : waiting >= 2 || !(first.emergency || standReady(ctx, s, first)) ? 'stand' : !RFF(ctx, first) ? 'rescue' : spacing(s, first, t, w, depDemand > 0) ? undefined : 'sequence';
+      const why = block && !first.emergency ? 'runway' : R.next ? 'rwy_change' : !land ? nl.why : waiting >= 2 || !(first.emergency || standReady(ctx, s, first)) ? 'stand' : !RFF(ctx, first) ? 'rescue' : spacing(s, first, t, w, depDemand > 0) ? undefined : 'sequence';
       if (!why) enterFinal(ctx, s, first, wet, closed);
       for (const f of inbound) if (f !== first || why) {
-        wait(f, why ?? 'sequence', why === 'weather' ? w.ev : why === 'runway' ? R.ev : why === 'rescue' ? (ctx.state.mods.rescue as { ev?: number }).ev : undefined);
+        wait(f, why ?? 'sequence', why === 'weather' || why === 'equipment' ? nl.ev : why === 'runway' ? R.ev : why === 'rescue' ? (ctx.state.mods.rescue as { ev?: number }).ev : undefined);
         if (f.st === 'inbound' && t - f.eta > 240) { const c = f.whyEv, y = f.why!; setState(ctx, f, 'holding'); f.why = y; f.whyEv = c; flEvent(ctx, f, 'fl_hold', f.arrNo, { reason: y }, c); }
         else if (f.st === 'holding' && t - f.since > 2700 && !f.emergency) divert(ctx, s, f);
       }
@@ -305,7 +311,7 @@ export const traffic: Module<TrafficState> = {
         case 'final': {
           const thr = P.mark.thr!;
           if (f.own === 0 && thr - m.s < 3 * NM) landingExit(s, f, wet, closed);
-          const bad = () => (block && !f.emergency ? 'runway' : !canLand(ctx, s) ? 'weather' : R.dep && s.flights[R.dep] && s.flights[R.dep]!.st !== 'departed' && !(s.flights[R.dep]!.m!.s > getPath(s.flights[R.dep]!.m!.p).mark.air! - 500) ? 'runway_busy' : R.landing && R.landing !== f.id ? 'runway_busy' : f.own === 0 ? 'exit_busy' : undefined);
+          const bad = () => (block && !f.emergency ? 'runway' : !canLand(ctx, s) ? nl.why : R.dep && s.flights[R.dep] && s.flights[R.dep]!.st !== 'departed' && !(s.flights[R.dep]!.m!.s > getPath(s.flights[R.dep]!.m!.p).mark.air! - 500) ? 'runway_busy' : R.landing && R.landing !== f.id ? 'runway_busy' : f.own === 0 ? 'exit_busy' : undefined);
           if (thr - m.s < 1300 && !f.checked) { f.checked = true; const b = bad(); if (b && b !== 'runway_busy') { goAround(ctx, s, f, b); break; } }
           if (thr - m.s < 260 && R.landing !== f.id) { const b = bad(); if (b) { goAround(ctx, s, f, b); break; } R.landing = f.id; }
           if (m.s >= thr) { if (m.s >= P.mark.td!) { f.ata = t; f.ms[5] = t; s.counts.landings++; s.moves.push(t); R.lastLanding = t; flEvent(ctx, f, 'fl_landed', f.arrNo, { rw: f.rw! }); setState(ctx, f, 'landed'); } }
@@ -340,7 +346,7 @@ export const traffic: Module<TrafficState> = {
           stop = m.s; release(s, f, T.len);
           const near = finals[0] ? toThreshold(finals[0]) : Infinity, L = R.landing ? s.flights[R.landing] : undefined, past = !L || (L.m && L.m.s > getPath(L.m.p).mark.td! + 500);
           const left = R.lastDep ? wakeTime(R.lastDep.wake, T.wake) - (t - R.lastDep.t) : 0;
-          if (f.hold) wait(f, 'hold'); else if (block) wait(f, 'runway', R.ev); else if (f !== queue[0]) wait(f, 'sequence'); else if (w.lightning && w.gustKt > 40) wait(f, 'weather', w.ev);
+          if (f.hold) wait(f, 'hold'); else if (block) wait(f, 'runway', R.ev); else if (barsHeld(ctx, f)) wait(f, 'stopbar'); else if (f !== queue[0]) wait(f, 'sequence'); else if (w.lightning && w.gustKt > 40) wait(f, 'weather', w.ev);
           else if (!R.dep && past && near > (L ? 148 : 112) + (wet ? 10 : 0) && left < 30) { R.dep = f.id; setState(ctx, f, 'lineup'); } else wait(f, left >= 30 ? 'wake' : 'runway_busy');
           break;
         }
@@ -387,7 +393,7 @@ export const traffic: Module<TrafficState> = {
       const d = t - f.std;
       if (d > 900) flEvent(ctx, f, 'fl_late', f.depNo, { min: Math.round(d / 60), reason: mainReason(f) }, f.lateEv ?? f.ev);
     }
-    if (t % 5 === 0) for (const f of fl) if (f.st === 'ready' && t > f.std) addReason(f, f.why === 'weather' || (f.why === 'runway' && !!ctx.faultEvent('WX-1')) ? 'weather' : 'atc', 5, t, f.whyEv);
+    if (t % 5 === 0) for (const f of fl) if (f.st === 'ready' && t > f.std) addReason(f, f.why === 'weather' || (f.why === 'runway' && !!ctx.faultEvent('WX-1')) ? 'weather' : f.why === 'equipment' ? 'equipment' : 'atc', 5, t, f.whyEv);
   },
   commands: {
     'rwy.use': (ctx, s, c) => {
@@ -502,7 +508,7 @@ function goAround(ctx: Ctx, s: TrafficState, f: Flight, reason: string) {
   s.counts.goarounds++;
   f.m = startMover(ctx.t - 1, `G|${f.rw}|${Math.round(f.m!.s)}`, 0, f.m!.v, f.m);
   setState(ctx, f, 'goaround');
-  flEvent(ctx, f, 'fl_goaround', f.arrNo, { reason }, reason === 'weather' ? ctx.mod<WeatherState>('weather').ev : reason === 'runway' ? s.rwy.ev : f.ev);
+  flEvent(ctx, f, 'fl_goaround', f.arrNo, { reason }, reason === 'weather' || reason === 'equipment' ? noLanding(ctx, s).ev : reason === 'runway' ? s.rwy.ev : f.ev);
 }
 function divert(ctx: Ctx, s: TrafficState, f: Flight) { s.counts.diversions++; flEvent(ctx, f, 'fl_divert', f.arrNo, { reason: f.why ?? 'weather' }, f.whyEv); finish(s, f, 'diverted'); setState(ctx, f, 'diverted'); releaseAll(s, f); }
 function finish(s: TrafficState, f: Flight, end: DoneFlight['end']) {

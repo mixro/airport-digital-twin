@@ -22,6 +22,8 @@ export function eventText(e: SimEvent, nameOf: (id: string) => string): string {
   if (typeof d.type === 'string' && has(`fault.${d.type}`)) d.type = t(`fault.${d.type}`);
   if (typeof d.role === 'string') d.role = t(`role.${d.role}`);
   if (typeof d.reason === 'string') d.reason = has(`refused.${d.reason}`) ? t(`refused.${d.reason}`) : has(`reason.${d.reason}`) ? t(`reason.${d.reason}`) : d.reason;
+  if (typeof d.why === 'string') d.why = has(`elwhy.${d.why}`) ? t(`elwhy.${d.why}`) : has(`reason.${d.why}`) ? t(`reason.${d.why}`) : d.why;
+  if (typeof d.cat === 'string') d.cat = t(`cat.${d.cat}`);
   const asset = e.asset ? nameOf(e.asset) : '';
   return t(`ev.${e.type}`, { asset, ...d }).replace(/\s+([.,])/g, '$1').trim();
 }

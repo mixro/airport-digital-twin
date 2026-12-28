@@ -10,6 +10,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 2. The airport in 3D | Finished: true-scale site, terminal with five levels inside, tower, cargo, energy centre, fuel farm, airfield lamps driven by circuit current, day and night, rain, fog and storm, eight camera views, search, viewpoints, map, list view, asset panel with supply path |
 | 3. Traffic, stands and turnaround | Finished: 126 aircraft visits a day, separation, runway changes, go-arounds, taxi routes with one aircraft on each segment, stand planning, turnaround with 14 tasks and a critical path, 111 vehicles, 16 A-CDM milestones, aircraft, vehicles and bridges in 3D, pages Flights, Runway and traffic, Stands, lesson player and two lessons |
 | 4. Passengers and baggage | Finished: every passenger with show-up time, queues, staff pools, security, passport control, shops, boarding and missed flights; every bag with its own way through 14 belts, two sorters, early store, make-up and carousels; safe order for jams; matching of bags and passengers; screens with a database link that can fail; people, bags and belts in 3D; two pages and two lessons |
+| 5. Power and airfield | Finished: 33 kV grid, 11 kV open ring, 400 V boards, protection with fault indicators, automatic change-over, three generators, three UPS with batteries, load steps, solar field; 19 light circuits; landing category from signals, lights, sensors, radar and batteries; pages Electrical, Airfield lighting, Navigation and weather; dark buildings, cables, exhaust and landing beams in 3D; three lessons |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -49,7 +50,18 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - Bags and passengers have balance numbers. The tests prove that nobody and nothing gets lost.
 - A new system page is built from `src/app/components/system.tsx` (Flow, Pick, Selected, TrendBlock).
 
+- `src/engine/systems/supply.ts` calculates which source feeds each part from the closed switches. No board knows its source in advance.
+- After a grid failure three boards wait for the grid: normal power of both piers and of the energy centre (chillers). The generators could not start them safely.
+- Every system can report its electrical load with `ctx.use`. Loads without a model use `BASE_KW` in `src/seed/power.ts` until phase 7.
+- `src/scene/flood.ts` holds the light level of each building zone. A dead board makes its zone dark.
+
 ## Open work and known limits
+
+- The grid must be stable for 90 seconds before the return. Real airports often wait 10 to 30 minutes. The short time is a teaching choice.
+- The network model calculates power, not voltage drop or real fault current. All supplies in the model are in phase after a short check.
+- Protection of the ring opens the ring breaker only. The ring switches do not isolate a fault by themselves, so a student can do it.
+- Aircraft on final fly exactly on the beam. The needle of the pilot shows only the error of the signal.
+- The light output of each brightness step is a typical value, not a value from a standard.
 
 - Passengers of remote stands get into a bus at the bus gate. The bus ride is a fixed time.
 - Arriving passengers walk through the pier on the same floor as departing passengers. A real airport separates them.

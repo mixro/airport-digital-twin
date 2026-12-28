@@ -41,11 +41,11 @@ describe('airfield lights', () => {
     e.run(20);
     expect(e.ctx.val('CCR-CL-1.amps')).toBeGreaterThan(6.4);
   });
-  it('go dark when the regulator loses its supply', () => {
+  it('go dark when the board trips, but the lights behind the UPS stay on', () => {
     const e = createEngine({ seed: 1, startLocalHour: 22, traffic: 1, weather: 'clear' });
     e.run(20);
-    e.command({ type: 'fault.add', role: 'student', target: 'UPS-AF', args: { type: 'board_trip' } });
-    e.run(5);
-    expect(e.ctx.val('CCR-CL-1.amps')).toBe(0); expect(e.ctx.val('CCR-TC-1.amps')).toBeGreaterThan(2);
+    e.command({ type: 'fault.add', role: 'student', target: 'LV-AF', args: { type: 'board_trip' } });
+    e.run(6);
+    expect(e.ctx.val('CCR-TC-1.amps')).toBe(0); expect(e.ctx.val('CCR-CL-1.amps')).toBeGreaterThan(2);
   });
 });

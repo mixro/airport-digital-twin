@@ -34,7 +34,7 @@ export function buildBuildings(): Buildings {
   group.add(shell);
   const glass = wallMat(facade(false), { roughness: 0.18, metalness: 0.35, emissive: '#ffffff', emissiveMap: facade(true), emissiveIntensity: 0, side: THREE.DoubleSide });
   const solid = wallMat(cladding(), { roughness: 0.7 }), plain = wallMat(undefined, { roughness: 0.75 }), roof = wallMat(undefined, { roughness: 0.9 });
-  const lamp = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffdf9e', emissiveIntensity: 0 });
+  const lamp = new THREE.MeshStandardMaterial({ color: '#fff3d6', emissive: '#ffdf9e', emissiveIntensity: 0, vertexColors: false }); // lamp heads of the masts
   const inner = floodlit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, color: '#d2d2d2', emissive: '#ffffff', emissiveIntensity: 0.05, envMapIntensity: 0.5 }), 3);
   const fc = new Batch(), cabRoof = new Batch(), gl = new Batch(), so = new Batch(), pl = new Batch(), rf = new Batch();
   const rng = makeRng(11, 'buildings');

@@ -1,6 +1,7 @@
 import { Engine, STATE_VERSION } from '@/engine/engine';
 import type { StartConfig } from '@/engine/types';
-import { MODULES, REGISTRY } from '@/seed/registry';
+import { REGISTRY } from '@/seed/registry';
+import { MODULES } from '@/engine/modules';
 import type { Control, Query, TrendData, TwinSnapshot } from './protocol';
 
 /** Seconds that run before the student sees the airport, so that lists and trends are not empty. */

@@ -2,3 +2,5 @@
 import './flight';
 import './pax';
 import './baggage';
+import './power';
+import './airfield';
