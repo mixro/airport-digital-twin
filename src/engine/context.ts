@@ -1,7 +1,7 @@
 import type { Args, AssetDef, Command, CommandResult, EngineState, LoopParams, PointDef, Priority, Quality, Role, SimEvent } from './types';
 import { hashSeed, nextRandom } from './rng';
 
-export interface AlarmDef { code: string; prio: Priority; system: string; delay?: number }
+export interface AlarmDef { code: string; prio: Priority; system: string; delay?: number; hold?: number } // hold: seconds without the condition before the alarm ends, so that it does not flicker
 export interface FaultDef { type: string; system: string; kinds: string[]; alarm?: string; severity?: boolean }
 
 /** Static registries. They come from seed files and never change during a run. */
@@ -160,13 +160,16 @@ export class Ctx {
     if (!on) {
       delete this.state.alarmTimers[key];
       if (cur?.active) {
+        const off = `${key}|off`;
+        if (def.hold && this.state.t - (this.state.alarmTimers[off] ??= this.state.t) < def.hold) return;
+        delete this.state.alarmTimers[off];
         cur.active = false;
         this.emit('alarm_clear', asset, { code }, { cause: cur.ev, kind: 'alarm' });
         if (cur.acked) delete this.state.alarms[key];
       }
       return;
     }
-    if (cur?.active) return;
+    if (cur?.active) { if (def.hold) delete this.state.alarmTimers[`${key}|off`]; return; }
     if (this.state.faults.some((f) => f.active && f.quiet && f.target === asset)) return;
     const t0 = (this.state.alarmTimers[key] ??= this.state.t);
     if (this.state.t - t0 < (def.delay ?? 0)) return;

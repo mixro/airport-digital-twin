@@ -18,8 +18,11 @@ import { liftPack } from './lifts';
 import { itPack } from './it';
 import { securityPack } from './security';
 import { energyPack } from './energy';
+import { cargoPack } from './cargo';
+import { landsidePack } from './landside';
+import { maintPack } from './maint';
 
-export const PACKS: Pack[] = [corePack, powerPack, structuresPack, trafficPack, paxPack, bagPack, navPack, fuelPack, waterPack, firePack, rescuePack, hvacPack, utilityPack, liftPack, itPack, securityPack, energyPack];
+export const PACKS: Pack[] = [corePack, powerPack, structuresPack, trafficPack, paxPack, bagPack, navPack, fuelPack, waterPack, firePack, rescuePack, hvacPack, utilityPack, liftPack, itPack, securityPack, energyPack, cargoPack, landsidePack, maintPack];
 
 function unique<T>(what: string, list: T[], key: (x: T) => string): Map<string, T> {
   const m = new Map<string, T>();

@@ -3,7 +3,8 @@ import { Labeled, nameOf, Page, Section } from '../components/ui';
 import { control, query, send, useTwin } from '@/twin/store';
 import { usePrefs, type Level } from '@/twin/prefs';
 import { REGISTRY } from '@/seed/registry';
-import { ROLES } from '@/seed/permissions';
+import { EventTable } from '../components/events';
+import { PERMISSIONS, ROLES } from '@/seed/permissions';
 import { WEATHER } from '@/seed/weather';
 import { hm } from '@/engine/time';
 import { t } from '@/i18n';
@@ -16,6 +17,18 @@ export function download(name: string, text: string, type = 'application/json') 
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/** The rights table comes from the same list that the engine checks. */
+function Rights() {
+  return (
+    <div className="text-sm"><p className="mb-2 text-muted">{t('ad.rightsHelp')}</p>
+      <div className="max-h-96 overflow-auto" tabIndex={0}><table><thead className="sticky top-0 bg-panel text-muted"><tr><th className="cell">{t('ad.command')}</th>{ROLES.map((r) => <th key={r} className="cell">{t(`role.${r}`)}</th>)}</tr></thead>
+        <tbody>{Object.entries(PERMISSIONS).map(([k, who]) => <tr key={k}><td className="cell first-letter:uppercase">{t(`cmd.${k}`)}</td>{ROLES.map((r) => <td key={r} className="cell">{who.includes(r) ? <b className="text-ok">{t('ad.yes')}</b> : <span className="text-muted">{t('ad.no')}</span>}</td>)}</tr>)}</tbody></table></div></div>
+  );
+}
+function CommandLog() {
+  const list = useTwin((s) => s.events).filter((e) => e.kind === 'command').slice(-40).reverse();
+  return list.length ? <div className="max-h-72 overflow-auto" tabIndex={0}><EventTable events={list} /></div> : <p className="text-sm text-muted">{t('ad.noCommands')}</p>;
+}
 export default function Admin() {
   const snap = useTwin((s) => s.snap)!;
   const toast = useTwin((s) => s.toast);
@@ -64,9 +77,10 @@ export default function Admin() {
           <button className="btn btn-on mt-3" onClick={() => void send('fault.add', target || targets[0]?.id, { type: ft, severity: sev, delay: delay * 60 })}>{t('ad.faultStart')}</button>
           <h3 className="mt-4 mb-1 font-semibold">{t('ad.faultRunning')}</h3>
           {snap.faults.length === 0 && <p className="text-sm text-muted">{t('ad.noFaults')}</p>}
-          <ul>{snap.faults.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-2 border-b border-line py-1 text-sm">{nameOf(f.target)}: {t(`fault.${f.type}`)}{!f.active && ` (${hm(f.start)})`}<button className="btn ml-auto text-sm" onClick={() => void send('fault.clear', f.target, { type: f.type })}>{t('ad.repair')}</button></li>)}</ul>
+          <ul>{snap.faults.map((f) => <li key={f.id} className="flex flex-wrap items-center gap-2 border-b border-line py-1 text-sm">{nameOf(f.target)}: {t(f.work ? 'mt.planned' : `fault.${f.type}`)}{!f.active && ` (${hm(f.start)})`}<button className="btn ml-auto text-sm" onClick={() => void send('fault.clear', f.target, { type: f.type })}>{t('ad.repair')}</button></li>)}</ul>
           {snap.hiddenFaults > 0 && <p className="mt-2 text-sm text-muted">{t('ad.hidden', { n: snap.hiddenFaults })}</p>}
         </Section>
+        <Section id="commands" title={t('ad.commands')}><CommandLog /></Section>
         <Section id="roles" title={t('ad.roles')}>
           <p className="mb-3 text-sm text-muted">{t('ad.rolesHelp')}</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -77,6 +91,7 @@ export default function Admin() {
             <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={prefs.big} onChange={(e) => prefs.set({ big: e.target.checked })} />{t('ad.big')}</label>
           </div>
         </Section>
+        <Section id="rights" title={t('ad.rights')} className="xl:col-span-2"><Rights /></Section>
       </div>
     </Page>
   );

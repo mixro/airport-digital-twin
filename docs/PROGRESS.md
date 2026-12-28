@@ -13,6 +13,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 5. Power and airfield | Finished: 33 kV grid, 11 kV open ring, 400 V boards, protection with fault indicators, automatic change-over, three generators, three UPS with batteries, load steps, solar field; 19 light circuits; landing category from signals, lights, sensors, radar and batteries; pages Electrical, Airfield lighting, Navigation and weather; dark buildings, cables, exhaust and landing beams in 3D; three lessons |
 | 6. Fuel, fire and rescue | Finished: road tankers, three tanks, pumps, filters and an underground ring with valves; fuel account, tightness test, leak, spill and emergency stop; storm drains, oil separator, pond and flooded taxiway; nine fire zones with an eleven-step plan of command and proof; rescue vehicles, drills, aircraft fire and fire category; three pages, 3D drawing of fire, smoke, foam and water, and three lessons |
 | 7 Building services | Finished: heating and cooling, water, lifts and escalators, IT, security, lighting and energy, with pages, 3D equipment, faults and six lessons |
+| 8 Operations center | Finished: overview with status, decisions and controls for the whole day; cargo terminal, access road, parking, taxis and buses; job orders, technicians, spare parts and planned work; reports with live data and marked synthetic history; rights table; cargo hall, road traffic and technicians in 3D; four lessons |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -65,7 +66,17 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - The normal day in the energy page is a measured clear day of this model (`NORMAL_MW` in `src/seed/energy.ts`).
 - Security calls always follow the steps look, close, send, report. What staff would search for is not described.
 
+- `src/app/components/status.tsx` is the only place that calculates status figures and alarm counts. The header, the overview and the decision list use it.
+- A job order puts a hidden fault with `work: true` on the machine for planned work. So the systems need no second way to switch a machine off.
+- `src/engine/systems/records.ts` writes one record each hour. Days before the start are made from the seed (`historyDay`) and are always called synthetic.
+- An alarm can have `hold`: the seconds without the condition before it ends. It stops alarms that come and go.
+
 ## Open work and known limits
+
+- Cargo moves in lots of up to four units. Customs, dangerous goods and single parcels are not modelled.
+- The road is one flow with one capacity. Cars in 3D follow the flow and the speed, but they are not the cars of single passengers.
+- The van and the technician in 3D appear at the machine when the work starts. The drive is not drawn.
+- Running hours before the start of the session are synthetic.
 
 - Camera pictures are simple drawings with the real numbers of the twin, not renderings of the 3D scene.
 - The IT model has programs, servers, switches and links. It has no single data packets and no cyber attacks.

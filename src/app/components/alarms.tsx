@@ -7,11 +7,11 @@ import { send, useTwin } from '@/twin/store';
 import { nameOf, prioTone, Status } from './ui';
 import { WhyButton } from './why';
 
-export function useAlarms(filter?: { system?: string }) {
+export function useAlarms(filter?: { system?: string | string[] }) {
   const alarms = useTwin((s) => s.snap?.alarms);
-  const system = filter?.system;
-  return useMemo(() => (alarms ?? []).filter((a) => !system || REGISTRY.alarms.get(a.code)?.system === system || REGISTRY.assets.get(a.asset)?.system === system)
-    .sort((a, b) => Number(a.acked) - Number(b.acked) || a.prio - b.prio || b.since - a.since), [alarms, system]);
+  const pick = filter?.system, key = pick === undefined ? '' : [pick].flat().join();
+  return useMemo(() => (alarms ?? []).filter((a) => !key || key.split(',').some((s) => REGISTRY.alarms.get(a.code)?.system === s || REGISTRY.assets.get(a.asset)?.system === s))
+    .sort((a, b) => Number(a.acked) - Number(b.acked) || a.prio - b.prio || b.since - a.since), [alarms, key]);
 }
 
 function Row({ a, more }: { a: AlarmState; more: number }) {
@@ -48,7 +48,7 @@ function Row({ a, more }: { a: AlarmState; more: number }) {
     </li>
   );
 }
-export function AlarmList({ system, limit, group = true, prio, search }: { system?: string; limit?: number; group?: boolean; prio?: Priority; search?: string }) {
+export function AlarmList({ system, limit, group = true, prio, search }: { system?: string | string[]; limit?: number; group?: boolean; prio?: Priority; search?: string }) {
   const list = useAlarms({ system }).filter((a) => (!prio || a.prio === prio) && (!search || `${nameOf(a.asset)} ${a.asset} ${t(`alarm.${a.code}`)}`.toLowerCase().includes(search.toLowerCase())));
   const shown: { a: AlarmState; more: number }[] = [];
   const roots = new Map<number, { a: AlarmState; more: number }>();

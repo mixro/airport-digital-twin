@@ -10,6 +10,7 @@ import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
 import { LessonPlayer } from './components/lesson';
+import { useAlarmCount } from './components/status';
 import { WhyDialog } from './components/why';
 import { TraceDialog } from './components/trace';
 import './components/panels';
@@ -69,8 +70,7 @@ function NavItems({ icons, onPick }: { icons: boolean; onPick?: () => void }) {
 export function Shell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const { theme, role, level, navIcons, big, set } = usePrefs();
-  const alarms = useTwin((s) => s.snap?.alarms.filter((a) => a.active && !a.acked).length ?? 0);
-  const worst = useTwin((s) => Math.min(9, ...(s.snap?.alarms.filter((a) => a.active && !a.acked).map((a) => a.prio) ?? [])));
+  const { active: alarms, worst } = useAlarmCount();
   const slow = useTwin((s) => (s.snap && s.snap.speed > 0 && s.snap.realSpeed < s.snap.speed * 0.8 ? s.snap.realSpeed : 0));
   const toasts = useTwin((s) => s.toasts);
   const loc = useLocation();
@@ -95,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden 2xl:block"><SpeedButtons /></div>
           <SpeedMenu />
-          <NavLink to="/alarms" className="flex min-h-9 items-center gap-1 rounded px-2 hover:bg-panel2" aria-label={`${t('top.alarms')}: ${alarms}`}>
+          <NavLink to="/alarms" data-header-alarms={alarms} className="flex min-h-9 items-center gap-1 rounded px-2 hover:bg-panel2" aria-label={`${t('top.alarms')}: ${alarms}`}>
             {alarms === 0 ? <><BellRing size={18} aria-hidden /><span className="font-semibold">0</span></> : <Status tone={worst === 1 ? 'crit' : worst === 2 ? 'warn' : 'info'}>{alarms}</Status>}
           </NavLink>
           <select className="field hidden text-sm lg:block" aria-label={t('top.level')} value={level} onChange={(e) => set({ level: Number(e.target.value) as Level })}>{[1, 2, 3].map((l) => <option key={l} value={l}>{t(`level.${l}`)}</option>)}</select>

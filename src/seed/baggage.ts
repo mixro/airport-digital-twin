@@ -40,7 +40,7 @@ export const bagPack: Pack = {
     pt('BHS-1', 'inside', '', { source: 'calculated', trend: true, digits: 0 }), pt('BHS-1', 'rate', '/h', { source: 'calculated', trend: true, digits: 0 }), pt('BHS-1', 'time', 'min', { source: 'calculated', trend: true }), pt('BHS-1', 'leftbags', '', { source: 'calculated', trend: true, digits: 0 }), pt('BHS-1', 'noread', '%', { source: 'calculated', tech: 2 }), pt('BHS-1', 'mismatch', '', { source: 'calculated', digits: 0 }),
   ],
   alarms: [
-    { code: 'BG_JAM', prio: 2, system: 'baggage', delay: 4 }, { code: 'BG_STOP', prio: 3, system: 'baggage', delay: 5 }, { code: 'BG_FULL', prio: 2, system: 'baggage', delay: 60 }, { code: 'BG_XRAY', prio: 2, system: 'baggage', delay: 5 }, { code: 'BG_NOREAD', prio: 3, system: 'baggage', delay: 60 }, { code: 'BG_LATE', prio: 3, system: 'baggage', delay: 60 },
+    { code: 'BG_JAM', prio: 2, system: 'baggage', delay: 4 }, { code: 'BG_STOP', prio: 3, system: 'baggage', delay: 5 }, { code: 'BG_FULL', prio: 2, system: 'baggage', delay: 60, hold: 600 }, { code: 'BG_XRAY', prio: 2, system: 'baggage', delay: 5 }, { code: 'BG_NOREAD', prio: 3, system: 'baggage', delay: 60 }, { code: 'BG_LATE', prio: 3, system: 'baggage', delay: 60 },
   ],
   faults: [
     { type: 'bag_jam', system: 'baggage', kinds: ['bagcollector', 'bagtrunk', 'bagsorter', 'bagmakeup', 'bagtransferin', 'bagcarousel'], alarm: 'BG_JAM' }, { type: 'motor_trip', system: 'baggage', kinds: ['bagcollector', 'bagtrunk', 'bagsorter', 'bagmakeup', 'bagtransferin', 'bagcarousel'], alarm: 'BG_STOP' },

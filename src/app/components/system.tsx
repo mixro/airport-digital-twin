@@ -35,8 +35,8 @@ export function Faults({ id }: { id: string }) {
   if (!list.length) return null;
   return (
     <div className="mt-3 text-sm"><h3 className="mb-1 font-semibold text-muted">{t('sys.fault')}</h3>
-      <ul className="space-y-1">{list.map((f) => { const on = active.some((x) => x.active && x.type === f.type && x.target === id); return (
-        <li key={f.type} className="flex flex-wrap items-center gap-2"><span className="mr-auto first-letter:uppercase">{t(`fault.${f.type}`)}</span>{on && <Status tone="warn">{t('sys.running')}</Status>}<button className="btn min-h-8 text-sm" onClick={() => void (on ? send('fault.clear', id, { type: f.type }) : send('fault.add', id, { type: f.type }))}>{t(on ? 'sys.clear' : 'sys.start')}</button></li>); })}</ul>
+      <ul className="space-y-1">{list.map((f) => { const on = active.find((x) => x.active && x.type === f.type && x.target === id); return (
+        <li key={f.type} className="flex flex-wrap items-center gap-2"><span className="mr-auto first-letter:uppercase">{t(`fault.${f.type}`)}</span>{on && <Status tone={on.work ? 'info' : 'warn'}>{t(on.work ? 'mt.planned' : 'sys.running')}</Status>}<button className="btn min-h-8 text-sm" onClick={() => void (on ? send('fault.clear', id, { type: f.type }) : send('fault.add', id, { type: f.type }))}>{t(on ? 'sys.clear' : 'sys.start')}</button></li>); })}</ul>
     </div>
   );
 }

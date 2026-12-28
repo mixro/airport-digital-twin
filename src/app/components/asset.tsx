@@ -10,6 +10,8 @@ import { useTrend } from './useTrend';
 
 /** Extra panel parts that a system adds for its kinds of equipment. */
 export const ASSET_PANELS: Record<string, ComponentType<{ asset: AssetDef }>> = {};
+/** Panel parts for every kind of equipment, for example the job order. */
+export const ASSET_EXTRA: ComponentType<{ asset: AssetDef }>[] = [];
 /** Panels for moving objects, by the start of the ID, for example AC- for aircraft. */
 export const ITEM_PANELS: Record<string, ComponentType<{ id: string }>> = {};
 
@@ -81,6 +83,7 @@ export function AssetPanel({ id, onPath, path }: { id: string; onPath?: (ids: st
       {pts.length > 0 && <><h3 className={h3}>{t('sel.values')}</h3><PointList ids={pts.map((p) => p.id)} /></>}
       {trend && (hist[trend.id]?.v.length ?? 0) > 2 && <div className="mt-1 flex items-center gap-2"><Spark v={hist[trend.id]!.v} /><span className="text-xs text-muted">{t(`point.${trend.name}`)}, {pointText(trend.id, live)}</span></div>}
       {Extra && <div className="mt-3"><Extra asset={a} /></div>}
+      {ASSET_EXTRA.map((X, i) => <X key={i} asset={a} />)}
       {ctls.length > 0 && <><h3 className={h3}>{t('sel.controls')}</h3><div className="space-y-2">{ctls.map((c) => <Faceplate key={c} id={c} {...ctlSpec(c)} />)}</div></>}
       {alarms.length > 0 && <><h3 className={h3}>{t('sel.alarms')}</h3><AlarmList group={false} search={a.id} /></>}
       {(a.feed || a.up?.length) && <><h3 className={h3}>{t('sel.fedBy')}</h3><ul className="flex flex-wrap gap-x-3 gap-y-1">{[a.feed, ...(a.up ?? [])].filter((x) => x !== undefined).map((x) => <li key={x}><AssetLink id={x} /></li>)}</ul>

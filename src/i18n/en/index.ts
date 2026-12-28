@@ -8,6 +8,7 @@ import { power } from './power';
 import { safety } from './safety';
 import { building } from './building';
 import { digital } from './digital';
+import { operations } from './operations';
 import { lessons } from './lessons';
 
-export const en: Record<string, string> = { ...ui, ...core, ...places, ...scene, ...traffic, ...people, ...power, ...safety, ...building, ...digital, ...lessons };
+export const en: Record<string, string> = { ...ui, ...core, ...places, ...scene, ...traffic, ...people, ...power, ...safety, ...building, ...digital, ...operations, ...lessons };

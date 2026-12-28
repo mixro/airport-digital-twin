@@ -16,7 +16,7 @@ export const places: Record<string, string> = {
   'kind.fueltank': 'Fuel tank',
   'kind.pond': 'Stormwater pond',
   'kind.solar': 'Solar field', 'about.solar': 'Makes electricity from sunlight.',
-  'kind.carpark': 'Car park', 'about.carpark': 'Parking for passengers and visitors.',
+  'kind.carpark': 'Car park',
   'kind.gsepark': 'Ground equipment parking', 'about.gsepark': 'Tugs, loaders and other vehicles wait here for the next aircraft.',
   'kind.ccr': 'Lighting regulator', 'about.ccr': 'A constant current regulator (CCR). It keeps the same current in one series circuit of airfield lights.',
   'point.amps': 'Circuit current', 'fault.ccr_fail': 'regulator failed',
