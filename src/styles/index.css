@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where([data-theme='dark'] *));
+
+:root, [data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #11181c; --panel: #1a2429; --panel2: #223037; --line: #3a4b54; --ink: #e7eef1; --muted: #a9b8bf; --accent: #5cc0d8; --on-accent: #0c1a1f;
+  --ok: #7fcf9a; --warn: #f2b23c; --crit: #ff8577; --off: #8a9aa2; --gen: #f2b23c;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef1f1; --panel: #ffffff; --panel2: #e6ebec; --line: #c2ccd0; --ink: #18262d; --muted: #4a5a63; --accent: #0b6580; --on-accent: #ffffff;
+  --ok: #1d6a39; --warn: #855300; --crit: #ab2519; --off: #5f6e76; --gen: #855300;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-panel: var(--panel); --color-panel2: var(--panel2); --color-line: var(--line); --color-ink: var(--ink); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-on-accent: var(--on-accent); --color-ok: var(--ok); --color-warn: var(--warn); --color-crit: var(--crit); --color-off: var(--off);
+  --font-sans: Inter, 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+@layer base {
+html { font-size: 15px; -webkit-text-size-adjust: 100%; }
+html[data-big='1'] { font-size: 20px; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
+button, select, input { font: inherit; color: inherit; }
+button:not(:disabled), select, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.noscroll::-webkit-scrollbar { display: none; }
+.noscroll { scrollbar-width: none; }
+}
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.25rem; padding: 0 0.75rem; border-radius: 0.4rem;
+  border: 1px solid var(--accent); color: var(--accent); background: transparent; font-weight: 600; white-space: nowrap;
+  &:hover:not(:disabled) { background: var(--panel2); }
+  &:disabled { opacity: 0.5; }
+}
+@utility btn-on { background: var(--accent); color: var(--on-accent); &:hover:not(:disabled) { background: var(--accent); } }
+@utility field { min-height: 2.25rem; padding: 0 0.5rem; border: 1px solid var(--off); border-radius: 0.4rem; background: var(--bg); color: var(--ink); max-width: 100%; }
+@utility cell { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 1.6s linear infinite; }
+@keyframes spinx { 50% { transform: scaleX(0.15); } }
+.spinx { animation: spinx 0.7s ease-in-out infinite; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.flow { stroke-dasharray: 7 5; animation: flow var(--d, 2s) linear infinite; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+@media print {
+  html, body, #root { height: auto; overflow: visible; } body { overflow: visible; }
+  .noprint { display: none !important; }
+  [data-theme] { --bg: #fff; --panel: #fff; --ink: #000; --muted: #333; --line: #999; }
+  main { overflow: visible !important; }
+}
+
+.d3label { position: absolute; top: 0; left: 0; pointer-events: auto; white-space: nowrap; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; padding: 1px 7px; font-size: 12px; line-height: 18px; background: rgb(12 22 27 / 0.78); color: #eef4f6; border: 1px solid rgb(255 255 255 / 0.2); cursor: pointer; }
+.d3label[data-tone='warn'] { background: #f2b23c; color: #1c1503; font-weight: 600; }
+.d3label[data-tone='crit'] { background: #b3261e; color: #fff; font-weight: 600; }
