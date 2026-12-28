@@ -2,6 +2,7 @@ export const ui: Record<string, string> = {
   'app.name': 'Meridian International', 'app.code': 'MR0', 'app.sim': 'All data is simulated',
   'app.limits': 'This airport is fictional and all data is simulated. The app never connects to real equipment. It does not replace certified training for controllers, pilots, engineers or fire crews.',
   'app.loading': 'The airport is starting', 'app.error': 'The simulation stopped because of an error.', 'app.restart': 'Start again',
+  'app.pageError': 'This page has a problem', 'app.pageErrorT': 'The simulation still runs. Load the page again, or choose another page.', 'app.reload': 'Load again',
   'nav.menu': 'Menu', 'nav.more': 'More', 'nav.close': 'Close menu', 'nav.shrink': 'Show only icons', 'nav.grow': 'Show names', 'nav.skip': 'Skip to the page', 'nav.main': 'Pages',
   'group.operate': 'Operate', 'group.airside': 'Airside', 'group.terminal': 'Terminal', 'group.building': 'Building systems', 'group.learn': 'Learn', 'group.records': 'Records',
   'page.overview': 'Overview', 'page.airport3d': '3D airport', 'page.flights': 'Flights', 'page.alarms': 'Alarms and events', 'page.trends': 'Trends',

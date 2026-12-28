@@ -16,6 +16,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 8 Operations center | Finished: overview with status, decisions and controls for the whole day; cargo terminal, access road, parking, taxis and buses; job orders, technicians, spare parts and planned work; reports with live data and marked synthetic history; rights table; cargo hall, road traffic and technicians in 3D; four lessons |
 | 9 Simulation Center | Finished: 49 scenarios in ten groups with own time, traffic, weather, seed and extra faults; automatic and guided mode; a control bar on every page; the same day without the fault, without an answer and with a good plan in a second worker; going back, watching again and deciding again; result, debrief and reaction times |
 | 10 Learning | Finished: 21 lessons, five journeys in 3D, 28 hidden-fault exercises in three levels, eight safe repairs, six shift challenges with messages and a score, 120 quiz questions, a glossary of 90 words with pop-ups, skill map with next step, result file, printable summary, and an instructor view with exercise codes and a class table |
+| 11 Final quality | Finished: layers for temperature, passenger density, queue time and noise; following a bag in 3D; optional sound; a late aircraft stays late on its next flight; accessibility check of every page in both themes; README and user guide |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -86,7 +87,17 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - An exercise code holds fault, place, time, weather and seed. It is mixed, not encrypted.
 - `pieces()` in `src/app/components/rich.tsx` finds glossary words in every learning text.
 
+- `e2e/a11y.spec.ts` checks every page with axe (WCAG 2.2 A and AA) in both themes. Axe cannot read text in our diagrams, so the test compares their names itself.
+- The turning flight of an aircraft keeps its registration, and its arrival delay moves to the next flight (`prev` in the traffic module). `tests/links.test.ts` proves it.
+- Sounds are made by the browser (`src/app/sound.ts`). There are no sound files. Sound is off at the start.
+
 ## Open work and known limits
+
+- An automatic accessibility check finds only a part of all problems. No person with a screen reader has tested the app.
+- Noise in 3D depends only on the distance and the engine state. Wind, ground and buildings are not in the model.
+- A bag can be seen in 3D only while it is on a belt. In carts and in the aircraft hold it has a state, but no picture.
+- The 3D part of the app is about 300 kB compressed. It loads only when the 3D page opens.
+- Temperature, density and queue layers show one value for each zone.
 
 - The good plan of a scenario is one good answer, not proved to be the best one. Some scenarios have no plan, because no command shortens them.
 - The cost in the result uses teaching prices, not real prices.
@@ -125,7 +136,6 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - Aircraft fly 12 NM final approaches and the first 9 NM of the climb. Holding aircraft are not drawn in 3D.
 - Vehicles queue behind each other. Their routes never cross a taxi lane, so they do not have to wait for aircraft.
 
-- Pages of later phases show a note with their phase number.
 - Frame rate on a real graphics card and behaviour on a real phone are not tested.
 - The score of a shift can be high when the good plan itself is not perfect. It is a guide for a talk, not a mark.
 - Glossary words have a link to their place in 3D, not a separate picture.

@@ -7,7 +7,8 @@ import { hydrantLayer, safetyLayer } from './safety';
 import { servicesLayer } from './services';
 import { cargoLayer } from './cargo';
 import { landsideLayer } from './landside';
+import { heatLayers } from './heat';
 import { navLayer } from './navaids';
 
 /** Every system adds its own drawing here. */
-export const LAYERS: (() => SceneLayer)[] = [equipmentLayer, trafficLayer, peopleLayer, powerLayer, navLayer, safetyLayer, hydrantLayer, servicesLayer, cargoLayer, landsideLayer];
+export const LAYERS: (() => SceneLayer)[] = [equipmentLayer, trafficLayer, peopleLayer, powerLayer, navLayer, safetyLayer, hydrantLayer, servicesLayer, cargoLayer, landsideLayer, ...heatLayers()];

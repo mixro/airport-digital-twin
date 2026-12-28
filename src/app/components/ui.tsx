@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, CircleCheck, CircleSlash, OctagonAlert, Tria
 import { create } from 'zustand';
 import { usePrefs } from '@/twin/prefs';
 import { t, assetName } from '@/i18n';
+import { bagTag } from '@/seed/baggage';
 import { REGISTRY } from '@/seed/registry';
 import type { PointValue, Priority } from '@/engine/types';
 import { useTwin } from '@/twin/store';
@@ -15,6 +16,7 @@ export function nameOf(id: string): string {
   const [k, x, n] = id.split('-');
   if (k === 'AC') { const f = (useTwin.getState().snap?.mods.traffic as TrafficState | undefined)?.flights[id]; return f ? (f.aibt ? f.depNo : f.arrNo) : id; }
   if (k === 'VH') return `${t(`veh.${x}`)} ${n}`;
+  if (k === 'BG') return `${t('bg.one')} ${bagTag(Number(x))}`;
   if (k === 'PX') return t('pers.title');
   if (k === 'ALARM' || !id.includes('/')) return id;
   const [code, asset] = id.split('/'); // an alarm key

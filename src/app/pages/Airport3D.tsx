@@ -6,7 +6,8 @@ import { SceneCanvas, stats } from '@/scene/SceneCanvas';
 import { VIEWPOINTS, VIEWS, type CamState, type View } from '@/scene/cameras';
 import { REGISTRY } from '@/seed/registry';
 import { BUILDINGS, STANDS, type Level } from '@/seed/site';
-import { t } from '@/i18n';
+import { useEngineSound } from '../sound';
+import { has, t } from '@/i18n';
 import { useTwin } from '@/twin/store';
 import { usePrefs } from '@/twin/prefs';
 import { fmt, nameOf } from '../components/ui';
@@ -34,7 +35,7 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
   const [path, setPath] = useState<string[]>([]);
   const [saved, setSaved] = useState(readSaved);
   const selected = useTwin((s) => s.selected), select = useTwin((s) => s.select), toast = useTwin((s) => s.toast);
-  const setPref = usePrefs((s) => s.set);
+  const setPref = usePrefs((s) => s.set), sound = usePrefs((s) => s.sound); useEngineSound(world);
   const [fold, setFold] = useState(false);
 
   // First view from the link
@@ -51,11 +52,11 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
   }, [world, params]); // eslint-disable-line react-hooks/exhaustive-deps
   // A journey can ask for a real passenger or aircraft. The first one that is there now is followed.
   useEffect(() => {
-    const f = params.get('follow'); if (f !== 'passenger' && f !== 'aircraft') return;
+    const bag = params.get('asset')?.startsWith('BG-') ? params.get('asset') : null, f = bag ?? params.get('follow'); if (!bag && f !== 'passenger' && f !== 'aircraft') return;
     let n = 0; const id = setInterval(() => {
-      const list = world.items().filter((i) => i.id.startsWith(f === 'passenger' ? 'PX-' : 'AC-')), tr = useTwin.getState().snap?.mods.traffic as { flights: Record<string, { st: string }> } | undefined;
-      const hit = f === 'passenger' ? list.find((i) => i.indoor === 'L1') ?? (n > 12 ? list[0] : undefined) : list.find((i) => ['final', 'landed', 'taxiin'].includes(tr?.flights[i.id]?.st ?? '')) ?? list.find((i) => tr?.flights[i.id]?.st.startsWith('taxi')) ?? list[0];
-      if (hit) { clearInterval(id); select(hit.id); world.selected = hit.id; world.rig.set({ view: 'follow', ...(f === 'passenger' ? { dist: 24, pitch: 0.75 } : { dist: 85, pitch: 0.25 }) }); } else if (++n > 20) { clearInterval(id); toast(t('jo.none')); }
+      const list = world.items().filter((i) => i.id.startsWith(bag ? 'BG-' : f === 'passenger' ? 'PX-' : 'AC-')), tr = useTwin.getState().snap?.mods.traffic as { flights: Record<string, { st: string }> } | undefined;
+      const hit = bag ? list.find((i) => i.id === bag) : f === 'passenger' ? list.find((i) => i.indoor === 'L1') ?? (n > 12 ? list[0] : undefined) : list.find((i) => ['final', 'landed', 'taxiin'].includes(tr?.flights[i.id]?.st ?? '')) ?? list.find((i) => tr?.flights[i.id]?.st.startsWith('taxi')) ?? list[0];
+      if (hit) { clearInterval(id); select(hit.id); world.selected = hit.id; world.rig.set({ view: 'follow', ...(bag ? { dist: 16, pitch: 0.7 } : f === 'passenger' ? { dist: 24, pitch: 0.75 } : { dist: 85, pitch: 0.25 }) }); } else if (++n > 20) { clearInterval(id); toast(t(bag ? 'bg.gone' : 'jo.none')); }
     }, 250); return () => clearInterval(id);
   }, [world, params, select, toast]);
   useEffect(() => { world.selected = selected; world.setPath([]); setPath([]); setFold(false); }, [world, selected]);
@@ -94,7 +95,8 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
       {panel === 'layers' && (
         <div className={`${glass} absolute top-16 left-16 z-10 max-h-[calc(100%-6rem)] w-64 overflow-y-auto p-3 md:left-18`}>
           <h2 className="mb-1 font-semibold">{t('d3.layers')}</h2>
-          {[...LAYER_IDS, ...world.layers.flatMap((l) => (l.overlay ? [l.overlay] : []))].map((l) => <label key={l} className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={!!show[l]} onChange={(e) => { world.show[l] = e.target.checked; setShow({ ...world.show }); }} />{t(`ly.${l}`)}</label>)}
+          {[...LAYER_IDS, ...world.layers.flatMap((l) => (l.overlay ? [l.overlay] : []))].map((l) => <label key={l} className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={!!show[l]} onChange={(e) => { world.show[l] = e.target.checked; setShow({ ...world.show }); }} /><span>{t(`ly.${l}`)}{show[l] && has(`ly.help.${l}`) && <span className="block text-xs text-muted">{t(`ly.help.${l}`)}</span>}</span></label>)}
+          <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={sound} onChange={(e) => setPref({ sound: e.target.checked })} />{t('d3.sound')}</label>
           <h2 className="mt-3 mb-1 font-semibold">{t('d3.places')}</h2>
           <ul className="grid grid-cols-1 gap-1">{Object.keys(VIEWPOINTS).map((k) => <li key={k}><button className="btn w-full justify-start text-sm" onClick={() => { world.rig.set({ ...VIEWPOINTS[k] }); if (innerWidth < 768) setPanel(null); }}>{t(`vp.${k}`)}</button></li>)}
             {saved.map((s) => <li key={s.n}><button className="btn w-full justify-start text-sm" onClick={() => world.rig.set(s.c)}>{s.n}</button></li>)}</ul>

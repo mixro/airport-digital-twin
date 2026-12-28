@@ -21,6 +21,7 @@
 @layer base {
 html { font-size: 15px; -webkit-text-size-adjust: 100%; }
 html[data-big='1'] { font-size: 20px; }
+@media (max-width: 480px) { html[data-big='1'] .brand { display: none; } }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-sans); overflow: hidden; }
 button, select, input { font: inherit; color: inherit; }

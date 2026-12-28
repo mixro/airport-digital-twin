@@ -23,7 +23,7 @@ export function supplyPath(id: string): string[] { const out = [id]; let a = REG
 
 export function AssetLink({ id }: { id: string }) {
   const select = useTwin((s) => s.select);
-  return <button className="text-left text-accent underline underline-offset-2" onClick={() => select(id)}>{nameOf(id)}</button>;
+  return <button className="min-h-6 text-left text-accent underline underline-offset-2" onClick={() => select(id)}>{nameOf(id)}</button>;
 }
 export function useAssetState(id: string): { tone: Tone; text: string } {
   const alarms = useAlarms().filter((a) => a.active && a.asset === id);

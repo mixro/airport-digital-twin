@@ -9,7 +9,7 @@ import { compare } from '@/twin/compare';
 import { control, useTwin } from '@/twin/store';
 import { Status } from './ui';
 
-const SPEEDS = [1, 5, 10, 20, 50, 100];
+const SPEEDS = [1, 2, 5, 10, 20, 50, 100];
 let last = 20;
 /** The control bar of a scenario. It stays on the screen on every page while a scenario is open. */
 export function SimBar() {

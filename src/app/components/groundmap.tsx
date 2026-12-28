@@ -46,7 +46,7 @@ export function GroundMap({ tr, area, onFlight }: { tr: TrafficState; area: MapA
             if (Math.abs(po.x) > 2100 || Math.abs(po.z) > 2000) return null;
             const c = AIRLINE.get(f.airline)!, L = T.len * k, warn = f.hold || f.why === 'twy_closed';
             return (
-              <g key={f.id} transform={`translate(${po.x} ${po.z})`} style={{ cursor: 'pointer' }} role="button" tabIndex={0} aria-label={`${flightNo(f)}: ${t(`fs.${f.st}`)}`} onClick={() => onFlight?.(f)} onKeyDown={(e) => { if (e.key === 'Enter') onFlight?.(f); }}>
+              <g key={f.id} transform={`translate(${po.x} ${po.z})`} style={{ cursor: 'pointer' }} role="button" tabIndex={0} aria-label={`${flightNo(f)}: ${t(`fs.${f.st}`)}`} onClick={() => onFlight?.(f)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onFlight?.(f); } }}>
                 <g transform={`rotate(${(-po.yaw * 180) / Math.PI}) scale(${L / 40})`}><path d="M0 0 L-4 -2.2 L-14 -2.2 L-24 -18 L-28 -18 L-23 -2.2 L-34 -2 L-39 -7.5 L-41 -7.5 L-39 0 L-41 7.5 L-39 7.5 L-34 2 L-23 2.2 L-28 18 L-24 18 L-14 2.2 L-4 2.2 Z" fill={selected === f.id ? 'var(--ink)' : c.accent} stroke="var(--bg)" strokeWidth={1} /></g>
                 {(!parked || area === 'apron') && <text x={0} y={-fs * 0.9} fontSize={fs} textAnchor="middle" fontWeight={600} stroke="var(--panel)" strokeWidth={fs * 0.28} paintOrder="stroke" fill={warn ? 'var(--warn)' : 'var(--ink)'}>{warn ? '⚠ ' : ''}{flightNo(f)}</text>}
               </g>

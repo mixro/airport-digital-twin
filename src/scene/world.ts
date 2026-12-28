@@ -32,6 +32,7 @@ const amps2light = (a: number) => { if (a < 2.4) return 0; const S = STEP_AMPS, 
 export class World {
   readonly scene = new THREE.Scene();
   readonly rig = new CameraRig();
+  readonly eye = new THREE.Vector3(); // place of the camera, for the sound
   readonly show: Record<string, boolean> = { status: true, labels: true };
   readonly layers: SceneLayer[];
   labels: Label[] = [];
@@ -75,7 +76,7 @@ export class World {
     this.last = now;
     const sel = this.item(this.selected);
     this.rig.follow = sel ? _v.set(sel.x, sel.y, sel.z) : null; if (sel) this.rig.followYaw = sel.yaw;
-    this.rig.update(dt, cam);
+    this.rig.update(dt, cam); this.eye.copy(cam.position);
     // Who follows a person inside a building sees that floor open, like in the inside view.
     const rig = this.rig.state, g = rig.view === 'follow' && sel?.indoor ? { ...rig, view: 'inside' as View, level: sel.indoor } : rig, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
     const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || (g.view === 'overview' && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;

@@ -1,13 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import type { Bag, BagView } from '@/engine/systems/baggage';
-import { MAKEUPS, ZONE, ZONES } from '@/seed/baggage';
+import { bagTag, MAKEUPS, ZONE, ZONES } from '@/seed/baggage';
 import { CAROUSELS } from '@/seed/site';
 import { PARKED, type Flight } from '@/engine/flights';
 import { hm, hms } from '@/engine/time';
 import { query, send, useMod, useTwin } from '@/twin/store';
 import { t } from '@/i18n';
-import { ASSET_PANELS, CTL_SPEC } from './asset';
+import { ASSET_PANELS, CTL_SPEC, ITEM_PANELS } from './asset';
 import { useWidth } from './chart';
 import { Diagram } from './diagram';
 import { cityName, useTraffic } from './flight';
@@ -82,19 +82,29 @@ export function Divert() {
   const bg = useBags(); if (!bg) return null;
   return <div className="text-sm"><div role="group" aria-label={t('bg.divert')} className="flex flex-wrap gap-2">{[0, 1, 2].map((k) => <button key={k} className={`btn text-sm ${bg.div === k ? 'btn-on' : ''}`} aria-pressed={bg.div === k} onClick={() => void send('bag.divert', 'BHS-1', { line: k })}>{t(`bg.div${k}`)}</button>)}</div><p className="mt-2 text-muted">{t('bg.divHelp')}</p></div>;
 }
-const tag = (i: number) => `MR ${String(100000 + i).slice(-6)}`;
+/** Owner, flight and every place of one bag. */
+function BagWay({ bag }: { bag: Bag }) {
+  const f = useTraffic()?.flights[bag.f];
+  return <><h3 className="font-semibold">{t('bg.way', { n: bagTag(bag.i) })}</h3><p className="text-muted">{t('bg.ofFlight')} {f ? <Link className="text-accent underline underline-offset-2" to={`/flights?f=${f.id}`}>{f.depNo}</Link> : bag.f}. {t(bag.ok ? 'bg.owner' : 'bg.ownerNo')}.</p>
+    <ol className="mt-1">{bag.h.flatMap((x, i) => (i % 2 ? [] : [<li key={i} className="flex gap-3 border-b border-line/60 py-1"><span className="w-16 text-muted">{Number(bag.h[i + 1]) > 0 ? hms(Number(bag.h[i + 1])) : ''}</span><span>{ZONE.has(String(x)) ? nameOf(String(x)) : t(`bg.p.${x}`)}</span></li>]))}</ol></>;
+}
+/** The panel of a bag in 3D. It asks the engine again every few seconds. */
+ITEM_PANELS.BG = function BagPanel({ id }) {
+  const [bag, setBag] = useState<Bag | null>(null), k = useTwin((s) => Math.floor((s.snap?.t ?? 0) / 5));
+  useEffect(() => { let on = true; void query<Bag | null>({ q: 'mod', mod: 'baggage', name: 'bag', arg: bagTag(Number(id.slice(3))) }).then((b) => { if (on) setBag(b); }); return () => { on = false; }; }, [id, k]);
+  const last = bag?.h[bag.h.length - 2];
+  return bag ? <div className="text-sm"><BagWay bag={bag} />{last !== undefined && !ZONE.has(String(last)) && <p className="mt-2 text-muted">{t('bg.gone')}</p>}</div> : <p className="text-sm">{t('bg.none')}</p>;
+};
 /** Tracks one bag by its number. */
 export function FindBag() {
-  const [text, setText] = useState(''), [bag, setBag] = useState<Bag | null | undefined>(), tr = useTraffic();
+  const [text, setText] = useState(''), [bag, setBag] = useState<Bag | null | undefined>();
   const find = async (v: string) => setBag(await query<Bag | null>({ q: 'mod', mod: 'baggage', name: 'bag', arg: v }));
-  const any = async () => { const z = useTwin.getState().snap?.mods.baggage as BagView, busy = ZONES.filter((d) => z.z[d.id]!.n > 0 && d.kind !== 'carousel').sort((a, b) => (a.kind === 'makeup' ? 0 : 1) - (b.kind === 'makeup' ? 0 : 1)); for (const d of busy) { const l = await query<Bag[]>({ q: 'mod', mod: 'baggage', name: 'zone', arg: d.id }); if (l[0]) { setBag(l[0]); setText(tag(l[0].i)); return; } } setBag(null); };
-  const f = bag ? tr?.flights[bag.f] : undefined;
+  const any = async () => { const z = useTwin.getState().snap?.mods.baggage as BagView, busy = ZONES.filter((d) => z.z[d.id]!.n > 0 && d.kind !== 'carousel').sort((a, b) => (a.kind === 'trunk' ? 0 : 1) - (b.kind === 'trunk' ? 0 : 1)); for (const d of busy) { const l = await query<Bag[]>({ q: 'mod', mod: 'baggage', name: 'zone', arg: d.id }); if (l[0]) { setBag(l[0]); setText(bagTag(l[0].i)); return; } } setBag(null); };
   return (
     <div className="text-sm"><p className="mb-2 text-muted">{t('bg.findHelp')}</p>
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void find(text); }}><input className="field w-36" aria-label={t('bg.find')} value={text} onChange={(e) => setText(e.target.value)} placeholder="MR 100200" /><button className="btn text-sm">{t('bg.search')}</button><button type="button" className="btn text-sm" onClick={() => void any()}>{t('bg.any')}</button></form>
       {bag === null && <p className="mt-2">{t('bg.none')}</p>}
-      {bag && <div className="mt-3"><h3 className="font-semibold">{t('bg.way', { n: tag(bag.i) })}</h3><p className="text-muted">{t('bg.ofFlight')} {f ? <Link className="text-accent underline underline-offset-2" to={`/flights?f=${f.id}`}>{f.depNo}</Link> : bag.f}. {t(bag.ok ? 'bg.owner' : 'bg.ownerNo')}.</p>
-        <ol className="mt-1">{bag.h.flatMap((x, i) => (i % 2 ? [] : [<li key={i} className="flex gap-3 border-b border-line/60 py-1"><span className="w-16 text-muted">{Number(bag.h[i + 1]) > 0 ? hms(Number(bag.h[i + 1])) : ''}</span><span>{ZONE.has(String(x)) ? nameOf(String(x)) : t(`bg.p.${x}`)}</span></li>]))}</ol></div>}
+      {bag && <div className="mt-3"><BagWay bag={bag} /><Link className="btn mt-2 text-sm" to={`/3d?asset=BG-${bag.i}`}>{t('bg.follow')}</Link></div>}
     </div>
   );
 }

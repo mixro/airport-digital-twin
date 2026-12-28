@@ -9,6 +9,7 @@ import { hms, utcHms } from '@/engine/time';
 import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
+import { useEventSound } from './sound';
 import { SimBar } from './components/simbar';
 import { GlossCard } from './components/rich';
 import { ShiftTalk } from './components/shift';
@@ -74,6 +75,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const { theme, role, level, navIcons, big, set } = usePrefs();
   const { active: alarms, worst } = useAlarmCount();
+  useEventSound();
   const slow = useTwin((s) => (s.snap && s.snap.speed > 0 && s.snap.realSpeed < s.snap.speed * 0.8 ? s.snap.realSpeed : 0));
   const toasts = useTwin((s) => s.toasts);
   const loc = useLocation();
@@ -92,7 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-accent focus:p-2 focus:text-on-accent">{t('nav.skip')}</a>
       <header className="noprint relative z-30 flex min-h-14 items-center gap-2 border-b border-line bg-panel px-2 md:gap-4 md:px-4">
         <button className="btn border-transparent px-2 md:hidden" aria-label={t('nav.menu')} onClick={() => setDrawer(true)}><Menu size={22} aria-hidden /></button>
-        <div className="min-w-0 leading-tight"><b className="hidden truncate sm:inline">{t('app.name')} </b><b className="text-accent">{t('app.code')}</b><div className="hidden text-xs text-muted lg:block">{t('app.sim')}</div></div>
+        <div className="brand min-w-0 leading-tight"><b className="hidden truncate sm:inline">{t('app.name')} </b><b className="text-accent">{t('app.code')}</b><div className="hidden text-xs text-muted lg:block">{t('app.sim')}</div></div>
         <Clock />
         {slow > 0 && <span className="hidden text-sm text-warn lg:inline">⚠ {t('speed.slow', { v: fmt(slow, 0) })}</span>}
         <div className="ml-auto flex items-center gap-2">

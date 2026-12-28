@@ -84,6 +84,7 @@ export default function Admin() {
             <Labeled label={t('ad.quality')}><select className="field" value={prefs.quality} onChange={(e) => prefs.set({ quality: e.target.value as typeof prefs.quality })}>{['auto', 'low', 'medium', 'high'].map((q) => <option key={q} value={q}>{t(`qual.${q}`)}</option>)}</select></Labeled>
             <Labeled label={t('ad.language')}><select className="field"><option>{t('ad.english')}</option></select></Labeled>
             <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={prefs.big} onChange={(e) => prefs.set({ big: e.target.checked })} />{t('ad.big')}</label>
+            <label className="flex min-h-9 items-center gap-2 text-sm"><input type="checkbox" checked={prefs.sound} onChange={(e) => prefs.set({ sound: e.target.checked })} />{t('ad.sound')}</label>
           </div>
         </Section>
         <Section id="rights" title={t('ad.rights')} className="xl:col-span-2"><Rights /></Section>

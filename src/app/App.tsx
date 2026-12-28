@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router';
 import { Shell } from './shell';
 import { PAGES } from './nav';
 import { useTwin } from '@/twin/store';
 import { t } from '@/i18n';
+import { Boundary } from './components/boundary';
 import { Page } from './components/ui';
 import { Overview } from './pages/Overview';
 import { Alarms } from './pages/Alarms';
@@ -39,6 +40,17 @@ function Soon({ id, phase }: { id: string; phase: number }) {
 }
 const BUILT: Record<string, React.ReactNode> = { sim: <Simulation />, overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin />, airport3d: <Airport3D />, flights: <Flights />, traffic: <Traffic />, stands: <Stands />, pax: <Pax />, baggage: <Baggage />, electrical: <Electrical />, agl: <Agl />, navaids: <Navaids />, fuel: <Fuel />, fire: <FireSafety />, rescue: <Rescue />, hvac: <Hvac />, water: <Water />, lifts: <Lifts />, it: <It />, energy: <Energy />, security: <Security />, cargo: <Cargo />, assets: <Assets />, reports: <Reports />, learn: <Learn /> };
 
+function Pages() {
+  const { pathname } = useLocation();
+  return (
+    <Boundary key={pathname}>
+      <Suspense fallback={<p className="p-6 text-muted" role="status">{t('app.loading')}</p>}>
+        <Routes>{PAGES.map((p) => <Route key={p.id} path={p.path} element={BUILT[p.id] ?? <Soon id={p.id} phase={p.phase} />} />)}<Route path="*" element={<Overview />} /></Routes>
+      </Suspense>
+    </Boundary>
+  );
+}
+
 export function App() {
   const ready = useTwin((s) => s.snap !== null);
   const error = useTwin((s) => s.error);
@@ -47,9 +59,7 @@ export function App() {
   return (
     <BrowserRouter>
       <Shell>
-        <Suspense fallback={<p className="p-6 text-muted" role="status">{t('app.loading')}</p>}>
-          <Routes>{PAGES.map((p) => <Route key={p.id} path={p.path} element={BUILT[p.id] ?? <Soon id={p.id} phase={p.phase} />} />)}<Route path="*" element={<Overview />} /></Routes>
-        </Suspense>
+        <Pages />
       </Shell>
     </BrowserRouter>
   );

@@ -47,3 +47,5 @@ export const bagPack: Pack = {
     { type: 'xray_down', system: 'baggage', kinds: ['bagxray'], alarm: 'BG_XRAY' }, { type: 'reader_dirty', system: 'baggage', kinds: ['bagsystem'], alarm: 'BG_NOREAD' },
   ],
 };
+/** Number on the tag of a bag. */
+export const bagTag = (i: number) => `MR ${String(100000 + i).slice(-6)}`;

@@ -190,7 +190,7 @@ function addDay(ctx: Ctx, s: TrafficState, day: number) {
     if (day === Math.min(...s.days) && s.days.length === 1 && !p.night) continue;
     const u = ctx.rng('delay'), late = u < 0.1 ? ctx.range('delay', 900, 2700) : ctx.range('delay', -420, 420), T = TYPES[p.type]!;
     const prev = links.get(p.id), nm = CITY.get(p.to)!.nm;
-    const f: Flight = { ...p, ...(prev ? { prev } : {}), st: 'scheduled', since: ctx.t, ev: 0, stand: '', eta: p.sta - 560 + Math.round(late), own: 0, rel: 0, ms: Array.from({ length: 16 }, () => null), reasons: {}, fuel: Math.round(Math.min(T.tank, (nm + 260) * T.burn) * (p.night ? 1 : 0.92)), apu: 0 };
+    const f: Flight = { ...p, ...(prev ? { prev, reg: s.flights[prev]?.reg ?? plans.find((x) => x.id === prev)!.reg } : {}), st: 'scheduled', since: ctx.t, ev: 0, stand: '', eta: p.sta - 560 + Math.round(late), own: 0, rel: 0, ms: Array.from({ length: 16 }, () => null), reasons: {}, fuel: Math.round(Math.min(T.tank, (nm + 260) * T.burn) * (p.night ? 1 : 0.92)), apu: 0 };
     s.flights[f.id] = f;
     // Slot coordination: a flight without a free stand is planned later.
     for (let k = 0; k < 24 && !f.stand; k++) { f.stand = findStand(ctx, s, f) ?? ''; if (!f.stand) { f.sta += 600; f.eta += 600; if (!f.night) f.std += 600; } }
