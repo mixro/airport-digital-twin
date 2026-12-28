@@ -38,12 +38,12 @@ describe('engine foundation', () => {
   });
   it('rewinds to an earlier second and repeats the same result', () => {
     const e = scripted(50);
-    const end = JSON.stringify(e.state), t = e.t;
+    const end = structuredClone(e.state), t = e.t;
     expect(e.rewind(t - 1000)).toBe(true);
     expect(e.t).toBe(t - 1000);
     const again = scripted(50);
     again.rewind(t); // no change at the end
-    expect(JSON.stringify(again.state)).toBe(end);
+    expect(again.state).toEqual(end);
     e.run(1000);
     expect(e.state.points).toEqual(again.state.points);
   });

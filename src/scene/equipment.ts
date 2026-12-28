@@ -6,7 +6,7 @@ import { floodlit } from './flood';
 import type { Frame, SceneLayer } from './world';
 
 /** Kinds that another part of the scene draws in detail. */
-export const DRAWN = new Set(['terminal', 'pier', 'room', 'runway', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'carpark', 'pond', 'solar', 'gsepark', 'stand', 'remotestand', 'cargostand', 'tower', 'fueltank', 'wxstation']);
+export const DRAWN = new Set(['taxiway', 'terminal', 'pier', 'room', 'runway', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'carpark', 'pond', 'solar', 'gsepark', 'stand', 'remotestand', 'cargostand', 'tower', 'fueltank', 'wxstation']);
 const COLOR: Record<string, string> = { electrical: '#6f8d9e', agl: '#c9a64a', hvac: '#7fb0b8', water: '#4f86b8', fire: '#b8493c', rescue: '#c0432f', it: '#5b5f86', security: '#8b7aa8', fuel: '#c8a03c', baggage: '#5d6a70', lifts: '#8297a0', core: '#7d8a90', stands: '#d0a634', energy: '#6fa06c', navaids: '#d8522f', cargo: '#8c7355' };
 
 /** Plain cabinets, pumps and boxes for all equipment. One draw call; the colour shows the state. */

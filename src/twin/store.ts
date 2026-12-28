@@ -52,3 +52,5 @@ export const control = (c: Control) => source!.control(c);
 export const query = <T,>(q: Query) => source!.query<T>(q);
 export const usePoint = (id: string) => useTwin((s) => s.snap?.points[id]);
 export function useMod<T>(id: string): T | undefined { return useTwin((s) => s.snap?.mods[id]) as T | undefined; }
+/** A small handle for browser tests and for students who like the console. */
+Object.assign(globalThis, { __twin: { control, send, query, get snap() { return useTwin.getState().snap; } } });

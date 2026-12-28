@@ -3,7 +3,8 @@ import type { StartConfig } from '@/engine/types';
 import { MODULES, REGISTRY } from '@/seed/registry';
 import type { Control, Query, TrendData, TwinSnapshot } from './protocol';
 
-export const WARMUP = 300;
+/** Seconds that run before the student sees the airport, so that lists and trends are not empty. */
+export const WARMUP = 1800;
 export function createEngine(cfg: StartConfig): Engine {
   const e = new Engine(REGISTRY, MODULES, { ...cfg, startLocalHour: cfg.startLocalHour - WARMUP / 3600 });
   return e;

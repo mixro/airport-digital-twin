@@ -9,6 +9,7 @@ import { hms, utcHms } from '@/engine/time';
 import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
+import { LessonPlayer } from './components/lesson';
 import { WhyDialog } from './components/why';
 
 const SPEEDS = [1, 2, 5, 10, 20, 50, 100];
@@ -100,12 +101,13 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="btn border-transparent px-2" aria-label={t('top.theme')} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}</button>
         </div>
       </header>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <LessonPlayer />
         <nav aria-label={t('nav.main')} className={`noprint hidden shrink-0 overflow-y-auto border-r border-line bg-panel py-2 md:block ${navIcons ? 'w-14' : 'w-56'}`}>
           <button className="mx-2 mb-1 flex min-h-9 items-center gap-2 rounded px-2 text-sm hover:bg-panel2" onClick={() => set({ navIcons: !navIcons })} aria-label={t(navIcons ? 'nav.grow' : 'nav.shrink')}>{navIcons ? <PanelLeftOpen size={18} aria-hidden /> : <><PanelLeftClose size={18} aria-hidden />{t('nav.shrink')}</>}</button>
           <NavItems icons={navIcons} />
         </nav>
-        <main id="main" ref={main} tabIndex={-1} className={`min-w-0 flex-1 outline-none ${wide ? 'relative overflow-hidden' : 'overflow-x-hidden overflow-y-auto'}`}>
+        <main id="main" ref={main} tabIndex={-1} className={`min-h-0 min-w-0 flex-1 outline-none ${wide ? 'relative overflow-hidden' : 'overflow-x-hidden overflow-y-auto'}`}>
           {wide ? children : <div className="flex min-h-full flex-col"><div className="flex-1">{children}</div><footer className="border-t border-line px-4 py-3 text-xs text-muted">{t('app.limits')}</footer></div>}
         </main>
       </div>

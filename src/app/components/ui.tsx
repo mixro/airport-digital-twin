@@ -5,8 +5,19 @@ import { t, assetName } from '@/i18n';
 import { REGISTRY } from '@/seed/registry';
 import type { PointValue, Priority } from '@/engine/types';
 import { useTwin } from '@/twin/store';
+import type { TrafficState } from '@/engine/systems/traffic';
 
-export const nameOf = (id: string) => assetName(REGISTRY.assets.get(id), id);
+/** Name of an asset, an aircraft, a vehicle or a stand. */
+export function nameOf(id: string): string {
+  const a = REGISTRY.assets.get(id);
+  if (a) return assetName(a, id);
+  const [k, x, n] = id.split('-');
+  if (k === 'AC') { const f = (useTwin.getState().snap?.mods.traffic as TrafficState | undefined)?.flights[id]; return f ? (f.aibt ? f.depNo : f.arrNo) : id; }
+  if (k === 'VH') return `${t(`veh.${x}`)} ${n}`;
+  if (k === 'ALARM' || !id.includes('/')) return id;
+  const [code, asset] = id.split('/'); // an alarm key
+  return `${t(`alarm.${code}`)}, ${nameOf(asset ?? '')}`;
+}
 
 const PageCtx = createContext<{ page: string; register(id: string): void }>({ page: '', register: () => {} });
 

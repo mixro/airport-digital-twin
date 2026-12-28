@@ -46,8 +46,8 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
     if (c) { const n = c.split(',').map(Number); if (n.length === 8 && n.every(Number.isFinite)) world.rig.set({ tx: n[0]!, tz: n[1]!, dist: n[2]!, yaw: n[3]!, pitch: n[4]!, look: n[5]!, tilt: n[6]!, nm: n[7]! }, true); }
     if (a) { select(a); if (!c) goTo(world, a); }
     if (innerWidth >= 768 && innerWidth < 1500) setPref({ navIcons: true });
-    // The link is read once.
-  }, [world]); // eslint-disable-line react-hooks/exhaustive-deps
+    // The link is read again when it changes, for example by a lesson.
+  }, [world, params]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { world.selected = selected; world.setPath([]); setPath([]); setFold(false); }, [world, selected]);
   useEffect(() => () => useTwin.getState().select(null), []);
 

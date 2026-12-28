@@ -5,11 +5,14 @@ import { structuresPack } from './structures';
 import { PERMISSIONS } from './permissions';
 import { weather } from '@/engine/systems/weather';
 import { agl } from '@/engine/systems/agl';
+import { traffic } from '@/engine/systems/traffic';
+import { stands } from '@/engine/systems/stands';
+import { trafficPack } from './traffic';
 import { supply } from '@/engine/systems/supply';
 
-export const PACKS: Pack[] = [corePack, structuresPack];
+export const PACKS: Pack[] = [corePack, structuresPack, trafficPack];
 /** The order matters: supply first, then the systems that need it. */
-export const MODULES: Module[] = [weather, supply, agl] as Module[];
+export const MODULES: Module[] = [weather, supply, agl, traffic, stands] as Module[];
 
 function unique<T>(what: string, list: T[], key: (x: T) => string): Map<string, T> {
   const m = new Map<string, T>();
