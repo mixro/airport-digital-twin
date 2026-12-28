@@ -41,4 +41,5 @@ export const RESCUE_MODELS = {
     return { geo: s.build(), front: 2.2, wb: 5.6, size: [12, 3.8, 3.1], beacon: [0.9, 3.42, 1.1] };
   },
   command: (): RescueModel => { const s = new Shape(); s.box(-1.4, 0.5, 0, 5.4, 0.9, 2, RED); s.box(-1.5, 1.4, 0, 3.7, 0.7, 1.86, GL); s.box(-1.5, 2.1, 0, 3.6, 0.1, 1.86, RED); s.box(-1.4, 0.8, 0, 5.42, 0.22, 2.03, LIME); wheels(s, [0.2, -3], 2, 0.42); return { geo: s.build(), front: 1.3, wb: 3.2, size: [5.6, 2.4, 2.1], beacon: [-0.6, 2.35, 0.7] }; },
+  security: (): RescueModel => { const s = new Shape(); s.box(-1.4, 0.5, 0, 5.4, 0.9, 2, W); s.box(-1.5, 1.4, 0, 3.7, 0.7, 1.86, GL); s.box(-1.5, 2.1, 0, 3.6, 0.1, 1.86, W); s.box(-1.4, 0.8, 0, 5.42, 0.22, 2.03, B); wheels(s, [0.2, -3], 2, 0.42); return { geo: s.build(), front: 1.3, wb: 3.2, size: [5.6, 2.4, 2.1], beacon: [-0.6, 2.35, 0.7] }; },
 };

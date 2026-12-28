@@ -26,7 +26,7 @@ export class Engine {
     this.modules = modules;
     const state: EngineState = {
       version: STATE_VERSION, t: startTime(cfg), cfg, nextEvent: 1, nextFault: 1, rng: {}, events: [], alarms: {}, alarmTimers: {},
-      faults: [], points: {}, ctl: {}, supply: {}, draw: {}, mods: {},
+      faults: [], points: {}, ctl: {}, supply: {}, dark: {}, draw: {}, mods: {},
     };
     this.ctx = new Ctx(reg, state);
     this.trendPoints = [...reg.points.values()].filter((p) => p.trend);

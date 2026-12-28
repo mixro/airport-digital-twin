@@ -32,11 +32,13 @@ export function useAssetState(id: string): { tone: Tone; text: string } {
   if (alarms.length) return { tone: alarms.some((x) => x.prio === 1) ? 'crit' : 'warn', text: t('sel.alarm') };
   return { tone: 'ok', text: t('sel.normal') };
 }
+/** `only` marks a control that has a setpoint and no output of its own. */
+export interface CtlSpec { min?: number; max?: number; step?: number; unit?: string; only?: boolean }
 /** Range and unit of a control. Percent is the default. */
-export const CTL_SPEC: Record<string, (asset: string) => { min?: number; max?: number; step?: number; unit?: string }> = { step: () => ({ max: 5, unit: '' }) };
+export const CTL_SPEC: Record<string, (asset: string) => CtlSpec> = { step: () => ({ max: 5, unit: '' }) };
 export const ctlSpec = (id: string) => { const i = id.lastIndexOf('.'); return CTL_SPEC[id.slice(i + 1)]?.(id.slice(0, i)) ?? {}; };
 /** Auto and Manual control of one output. */
-export function Faceplate({ id, min = 0, max = 100, step = 1, unit = '%' }: { id: string; min?: number; max?: number; step?: number; unit?: string }) {
+export function Faceplate({ id, min = 0, max = 100, step = 1, unit = '%', only }: { id: string } & CtlSpec) {
   const c = useTwin((s) => s.snap?.ctl[id]);
   if (!c) return null;
   const name = id.split('.').pop()!;
@@ -44,13 +46,13 @@ export function Faceplate({ id, min = 0, max = 100, step = 1, unit = '%' }: { id
     <label className="flex flex-wrap items-center gap-2 text-sm"><span className="w-20 text-muted">{label}</span>
       <input type="range" className="min-w-24 flex-1" min={mn} max={mx} step={step} disabled={disabled} value={value} onChange={(e) => void send(cmd, id, { value: Number(e.target.value) })} /><b className="w-16 text-right">{fmt(value, step < 1 ? 1 : 0)}{u && ` ${u}`}</b></label>
   );
-  const spMax = c.sp === undefined ? 0 : Math.max(100, Math.ceil(c.sp / 50) * 50);
+  const spMax = c.sp === undefined ? 0 : only ? max : Math.max(100, Math.ceil(c.sp / 50) * 50);
   return (
     <div className="rounded border border-line p-2">
       <div className="mb-1 flex flex-wrap items-center gap-2"><b className="mr-auto text-sm">{has(`ctlname.${name}`) ? t(`ctlname.${name}`) : name}</b>
-        {(['auto', 'manual'] as const).map((m) => <button key={m} className={`btn text-sm ${c.mode === m ? 'btn-on' : ''}`} aria-pressed={c.mode === m} onClick={() => void send('ctl.mode', id, { mode: m })}>{t(`c.${m}`)}</button>)}</div>
-      {c.sp !== undefined && row(t('c.setpoint'), c.sp, 'ctl.sp', false, 0, spMax, '')}
-      {row(t('c.output'), c.out, 'ctl.out', c.mode === 'auto', min, max, unit)}
+        {!only && (['auto', 'manual'] as const).map((m) => <button key={m} className={`btn text-sm ${c.mode === m ? 'btn-on' : ''}`} aria-pressed={c.mode === m} onClick={() => void send('ctl.mode', id, { mode: m })}>{t(`c.${m}`)}</button>)}</div>
+      {c.sp !== undefined && row(t('c.setpoint'), c.sp, 'ctl.sp', false, only ? min : 0, spMax, only ? unit : '')}
+      {!only && row(t('c.output'), c.out, 'ctl.out', c.mode === 'auto', min, max, unit)}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { MAKEUPS, ZONES, ZONE, type ZoneDef } from '@/seed/baggage';
 import { PROGRESS } from './stands';
 import { flEvent, type TrafficState } from './traffic';
 import { etd, F, type PaxState, type Party } from './pax';
+import { appUp, areaUp } from './it';
 
 /**
  * One bag. `z` is the belt zone or one of these places:
@@ -103,7 +104,7 @@ function nextZone(ctx: Ctx, s: BagState, tr: TrafficState, b: Bag, d: ZoneDef): 
     case 'inspect': return either(s, b);
     case 'store': return either(s, b);
     case 'sorter': {
-      if (b.nr === undefined) { s.c.read++; if (ctx.rng('bag') < (ctx.fault('BHS-1', 'reader_dirty') ? 0.05 + 0.4 * ctx.fault('BHS-1', 'reader_dirty') : 0.015)) { b.nr = 1; s.c.noread++; } else b.nr = 0; }
+      if (b.nr === undefined) { s.c.read++; if (ctx.rng('bag') < (!appUp(ctx, 'BMSG-1') || !areaUp(ctx, 'SW-BH') ? 0.5 : ctx.fault('BHS-1', 'reader_dirty') ? 0.05 + 0.4 * ctx.fault('BHS-1', 'reader_dirty') : 0.015)) { b.nr = 1; s.c.noread++; } else b.nr = 0; }
       if (b.nr) return 'MES-1';
       const f = tr.flights[b.f];
       if (f && !b.off && etd(f) - ctx.t > EARLY && s.z['EBS-1']!.n.length < ZONE.get('EBS-1')!.cap) return 'EBS-1';

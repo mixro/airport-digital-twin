@@ -33,7 +33,7 @@ export const core: Record<string, string> = {
 
   'refused.role': 'Your role may not do this.', 'refused.not_found': 'This is not possible here.', 'refused.unknown_command': 'This command does not exist.',
   'refused.in_auto': 'The control is in automatic. Take manual control first.', 'refused.critical_no_shelve': 'A critical alarm cannot be shelved.',
-  'refused.already': 'This fault is already running.',
+  'refused.already': 'This is already done or already running.',
 
   'role.admin': 'Administrator', 'role.duty': 'Duty manager', 'role.engineer': 'Engineer', 'role.ground': 'Ground controller',
   'role.terminal': 'Terminal manager', 'role.student': 'Student', 'role.viewer': 'Viewer',

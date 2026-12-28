@@ -23,5 +23,8 @@ export const PERMISSIONS: Record<string, readonly Role[]> = {
   'fuel.estop': everyone, 'fuel.reset': [...plant, 'ground'], 'fuel.valve': plant, 'fuel.pit': [...plant, 'ground'], 'fuel.pump': plant, 'fuel.duty': plant, 'fuel.test': plant, 'fuel.drain': plant, 'fuel.service': plant,
   'drain.pump': plant, 'drain.gate': plant, 'drain.empty': plant,
   'fire.alarm': everyone, 'fire.verify': [...belts], 'fire.reset': ['admin', 'duty', 'engineer', 'student'], 'fire.clean': plant, 'rescue.drill': atc, 'rescue.recall': atc,
+  'hvac.chiller': plant, 'hvac.tune': plant, 'hvac.filter': plant, 'hvac.night': plant, 'water.pump': plant, 'water.irrigate': plant, 'waste.collect': belts,
+  'lift.call': everyone, 'lift.service': belts, 'lift.free': belts, 'belt.run': belts, 'belt.turn': belts, 'it.test': plant, 'it.manual': belts, 'it.restart': plant,
+  'sec.look': terminal, 'sec.send': terminal, 'sec.close': terminal, 'sec.auto': terminal, 'energy.charge': plant, 'light.test': plant, 'light.reset': plant,
   'weather.set': teacher, 'fault.add': teacher, 'fault.clear': plant,
 };

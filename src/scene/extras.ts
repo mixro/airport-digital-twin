@@ -43,7 +43,7 @@ export class Extras {
       poles.cyl(x, 0, -95, 0.14, 9.2, '#f2f2f2', 0.1, 8);
     }
     // Fence around the site
-    for (const z of [-420, 930]) for (let x = -2100; x < 2100; x += 30) if (z < 0 || Math.abs(x) > 320) { poles.box(x, 0, z - 0.05, x + 0.12, 2.6, z + 0.05, '#8c9598'); poles.box(x, 2.3, z - 0.03, x + 30, 2.4, z + 0.03, '#8c9598'); poles.box(x, 1.2, z - 0.03, x + 30, 1.26, z + 0.03, '#8c9598'); }
+    for (const z of [-420, 930]) for (let x = -2100; x < 2100; x += 30) if (z < 0 || (Math.abs(x) > 320 && Math.abs(x + 435) > 16 && Math.abs(x - 735) > 16)) { poles.box(x, 0, z - 0.05, x + 0.12, 2.6, z + 0.05, '#8c9598'); poles.box(x, 2.3, z - 0.03, x + 30, 2.4, z + 0.03, '#8c9598'); poles.box(x, 1.2, z - 0.03, x + 30, 1.26, z + 0.03, '#8c9598'); }
     this.group.add(poles.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })));
 
     // Signs from one texture: 4 columns by 16 rows

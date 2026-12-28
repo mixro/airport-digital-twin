@@ -1,13 +1,18 @@
 import type { Ctx, Module } from '../context';
 import type { Flight, TaskKey } from '../flights';
 import { AIR, GONE, OUT, PARKED, PRE } from '../flights';
-import { placePos, walk } from '../walk';
+import { placePos, usesLift, walk } from '../walk';
 import { TYPES } from '@/seed/fleet';
 import { STAND } from '@/seed/site';
 import { GROUP, GROUPS, laneId, STAFF, type GroupDef, type GroupId, type Pool } from '@/seed/passengers';
 import { GATES, PROGRESS } from './stands';
 import { evacuated } from './fire';
 import { flEvent, type TrafficState } from './traffic';
+import { appEvent, appUp, areaEvent, areaUp, type ItState } from './it';
+import { liftDelay, type LiftsState } from './lifts';
+import { waterOk } from './utility';
+import { closedArea, slowLane } from './security';
+import type { HvacState } from './hvac';
 import { bagMissed, bagsAboard, bagsOnBelt, collectorEvent, dropBags, landBags, takeBags, type BagState } from './baggage';
 
 /** What a person is like. One number holds all marks. */
@@ -21,6 +26,7 @@ export interface Party {
   g?: GroupId; tq?: number; w: number; // queue, time of joining, total waiting time in seconds
   v: number; // walking speed
   bg: number; bl?: number[]; // number of bags and their IDs
+  x?: string | undefined; // escalators and moving walks that stood still when the walk began
   o?: string; // flight that brings a transfer passenger
   gs?: string; // stand that the person goes to
 }
@@ -104,7 +110,8 @@ function openFlight(ctx: Ctx, s: PaxState, tr: TrafficState, f: Flight) {
 }
 function go(ctx: Ctx, p: Party, to: string, nx: string, extra = 0) {
   p.a = p.b; p.b = to; p.nx = nx; p.s = 'walk'; p.g = undefined; p.t0 = ctx.t;
-  p.t1 = ctx.t + walk(p.a, p.b).len / p.v + extra;
+  const out = (ctx.state.mods.lifts as LiftsState | undefined)?.out ?? ''; p.x = out || undefined; if (out && usesLift(p.a, p.b, out)) extra += liftDelay(ctx, placePos(p.a)[0] < 0 ? 'PA' : 'PB') * (0.5 + (p.i % 10) / 10);
+  p.t1 = ctx.t + walk(p.a, p.b, out).len / p.v + extra;
 }
 const gateSpot = (st: string, p: Party) => `G${st}.${p.i % 97}`;
 const gateShut = (ctx: Ctx, stand: string) => evacuated(ctx, 'pier', STAND.get(stand)!.pier) !== undefined;
@@ -123,6 +130,16 @@ function evacuate(ctx: Ctx, s: PaxState, tr: TrafficState) {
     else if (arr && hall === 'arrivals' && g!.startsWith('PPA')) { unqueue(s, p); go(ctx, p, `G${west(p) ? 'R1' : 'R6'}.${p.i % 97}`, 'backP'); }
     else if (arr && (hall === 'arrivals' || p.s === 'reclaim' || p.nx === 'reclaim')) { unqueue(s, p); go(ctx, p, `X${west(p) ? 'W' : 'E'}`, 'backR'); }
   }
+}
+/** People have been in a zone that must be searched. Everybody there goes out through arrivals, up the escalator and through security again. */
+export function rescreen(ctx: Ctx): number {
+  const s = ctx.mod<PaxState>('pax'), tr = ctx.mod<TrafficState>('traffic'); let n = 0;
+  for (const k in s.p) {
+    const p = s.p[k]!, f = tr.flights[p.f]; if (!f || has(p, F.arrival) || p.nx === 'aboard') continue; const c = p.b[0]!;
+    const inside = (p.s === 'dwell' || p.s === 'gate' || p.g === 'PPD-1' || (p.s === 'walk' && ['dwell', 'gate', 'PPD-1', 'regate'].includes(p.nx ?? '')) || serving(s, p) === 'PPD-1') && 'MLGqpS'.includes(c) && !(c === 'G' && !STAND.get(p.b.slice(1).split('.')[0]!)!.contact); if (!inside) continue;
+    unqueue(s, p); n += p.n; if (p.s === 'walk') p.b = c === 'S' || c === 'q' ? `M${west(p) ? 'W' : 'E'}.${p.i % 97}` : p.b; const w = west(p) ? 'W' : 'E'; go(ctx, p, `Q${w}.${Math.min(200, s.g[`SEC-${w}`].q.length + (p.i % 60))}`, `SEC-${w}`);
+  }
+  return n;
 }
 const serving = (s: PaxState, p: Party): string | undefined => { if (p.s !== 'serve') return undefined; for (const d of GROUPS) if (s.g[d.id].sv.some((v) => v.p === p.i)) return d.id; return undefined; };
 /** The person is through all checks: shops, lounge or directly to the gate. */
@@ -237,7 +254,7 @@ const RATE: Record<string, number> = { CK: 1 / 58, SEC: 1 / 21.5, TRF: 1 / 21.5,
 const TAIL: Record<string, number> = { SEC: 70, TRF: 60 };
 
 function groupStep(ctx: Ctx, s: PaxState, tr: TrafficState, d: GroupDef) {
-  const G = s.g[d.id], t = ctx.t, k = d.id.slice(0, 3).replace('-', ''), power = ctx.powered(d.id) && evacuated(ctx, hallOf(d.id)!) === undefined, fn = serve[k === 'CK' ? 'CK' : k]!;
+  const G = s.g[d.id], t = ctx.t, k = d.id.slice(0, 3).replace('-', ''), power = ctx.powered(d.id) && evacuated(ctx, hallOf(d.id)!) === undefined && closedArea(ctx, d.id) === undefined && !(d.id === 'KSK-1' && !(appUp(ctx, 'DCS-1') && areaUp(ctx, 'SW-T'))), fn = serve[k === 'CK' ? 'CK' : k]!;
   const auto = d.auto && d.desks ? s.egates[d.id as 'PPD-1'] && !ctx.fault(d.id, 'egates_down') : true;
   // Positions that can work
   let active = 0, busy = 0, good = 0;
@@ -268,7 +285,7 @@ function groupStep(ctx: Ctx, s: PaxState, tr: TrafficState, d: GroupDef) {
       const id = G.q.splice(j, 1)[0]!, p = s.p[id]!, f = tr.flights[p.f], w = t - (p.tq ?? t);
       p.w += w; G.wt += (w - G.wt) * 0.06;
       if (d.id.startsWith('CK') && (!f || GONE.includes(f.st) || etd(f) - t < CLOSE)) { p.b = d.queue(0); missed(ctx, s, p, f, 'checkin'); continue; }
-      const to = d.server(i), step = Math.min(12, walk(d.queue(0), to).len / 1.4), slow = d.id.startsWith('CK') && ctx.fault(d.id, 'system_slow') ? 2.2 : 1;
+      const to = d.server(i), step = Math.min(12, walk(d.queue(0), to).len / 1.4), slow = d.id.startsWith('CK') && ctx.fault(d.id, 'system_slow') ? 2.2 : d.id.startsWith('CK') && !(appUp(ctx, 'DCS-1') && areaUp(ctx, 'SW-T')) ? 2 : k === 'SEC' ? slowLane(ctx, lane) : 1;
       p.s = 'serve'; p.a = d.queue(0); p.b = to; p.t0 = t; p.t1 = t + step; v.p = id; v.t = t + fn(ctx, p, i, s) * slow + (d.id === 'CUS-1' || k === 'CK' ? step : 0); busy++;
     }
   }
@@ -329,7 +346,7 @@ function boarding(ctx: Ctx, s: PaxState, tr: TrafficState) {
     if (OUT.includes(f.st) || GONE.includes(f.st)) { close(ctx, s, f, A, GONE.includes(f.st) ? 'cancelled' : 'gate'); continue; }
     const b = f.tasks?.find((x) => x.k === 'board');
     if (!b || b.st !== 1) continue;
-    A.cr = Math.min(A.cr + (cls(f) === 2 ? 17 : 11) / 60, 5);
+    A.cr = Math.min(A.cr + ((cls(f) === 2 ? 17 : 11) / 60) * (appUp(ctx, 'DCS-1') && areaUp(ctx, `SW-P${STAND.get(f.stand)!.pier}`) ? 1 : 0.4), 5); // without the system, staff tick a paper list
     if (A.cr >= 1) for (const p of atGate(s, f)) {
       if (A.cr < 1) break;
       A.cr -= p.n; bagsAboard(ctx, p); s.hist.wait += (p.w - s.hist.wait) * 0.01;
@@ -440,7 +457,7 @@ function whereabouts(s: PaxState) {
 /** Every person in the terminal as numbers: id, size, start and end of the way, mode, colour. The scene draws them. */
 function crowd(ctx: Ctx, s: PaxState) {
   const keys: string[] = [], idx = new Map<string, number>(), rows: number[] = [], key = (k: string) => { let i = idx.get(k); if (i === undefined) { idx.set(k, (i = keys.length)); keys.push(k); } return i; };
-  const put = (p: Party, a: string, b: string, t0: number, t1: number, mode: number) => rows.push(p.i, p.n, key(a), key(b), t0, t1, mode, p.m, p.bg && !p.bl ? p.bg : p.nx === 'exit' || p.g === 'CUS-1' ? p.bg : 0);
+  const put = (p: Party, a: string, b: string, t0: number, t1: number, mode: number) => rows.push(p.i, p.n, key(a), key(p.x && mode === 0 ? `${b}|${p.x}` : b), t0, t1, mode, p.m, p.bg && !p.bl ? p.bg : p.nx === 'exit' || p.g === 'CUS-1' ? p.bg : 0);
   for (const k in s.p) { const p = s.p[k]!; if (p.s === 'home' || p.s === 'cab' || p.s === 'queue') continue; put(p, p.a, p.b, p.t0, p.t1, p.s === 'walk' ? 0 : p.s === 'serve' ? 1 : 2); }
   for (const d of GROUPS) s.g[d.id].q.forEach((i, n) => { const p = s.p[i]!, q = d.queue(n); put(p, q, q, 0, 0, 3); });
   return { t: ctx.t, keys, rows };
@@ -449,9 +466,10 @@ export interface Crowd { t: number; keys: string[]; rows: number[] }
 
 /** Screens copy the airport database every ten seconds. Without the link they keep the old text. */
 function screens(ctx: Ctx, s: PaxState, tr: TrafficState) {
-  const t = ctx.t, ok = !ctx.fault('LNK-AODB', 'link_down') && ctx.powered('LNK-AODB');
-  if (ok !== s.link) { s.link = ok; s.linkEv = ctx.emit(ok ? 'px_link_up' : 'px_link_down', 'LNK-AODB', undefined, { cause: ctx.faultEvent('LNK-AODB') ?? s.linkEv }); }
-  if (t % 10 || !ok) return;
+  const t = ctx.t, ok = !ctx.fault('LNK-AODB', 'link_down') && ctx.powered('LNK-AODB') && appUp(ctx, 'AODB-1') && appUp(ctx, 'FDS-1') && areaUp(ctx, 'SW-T');
+  if (ok !== s.link) { s.link = ok; s.linkEv = ctx.emit(ok ? 'px_link_up' : 'px_link_down', 'LNK-AODB', undefined, { cause: ctx.faultEvent('LNK-AODB') ?? (appUp(ctx, 'AODB-1') ? undefined : appEvent(ctx, 'AODB-1')) ?? (appUp(ctx, 'FDS-1') ? undefined : appEvent(ctx, 'FDS-1')) ?? (areaUp(ctx, 'SW-T') ? undefined : areaEvent(ctx, 'SW-T')) ?? s.linkEv }); }
+  // Staff can write the changes by hand every five minutes when the database link is down.
+  if (ok ? t % 10 : !((ctx.state.mods.it as ItState | undefined)?.manual && ctx.powered('FIDS-1') && t % 300 === 0)) return;
   s.fidsT = t;
   for (const f of Object.values(tr.flights)) {
     if (f.cargo || GONE.includes(f.st) || OUT.includes(f.st) || f.std - t > HORIZON) { if (s.fids[f.id]) delete s.fids[f.id]; continue; }
@@ -513,6 +531,8 @@ function report(ctx: Ctx, s: PaxState, tr: TrafficState) {
     if (d.id !== 'KSK-1') { const why = blocked ? G.ev : lanes(ctx, d) ?? G.ev; ctx.alarm(d.id, 'PX_QUEUE', w > 1200 && n > 20, why); ctx.alarm(d.id, 'PX_CROWD', d.area / Math.max(1, n) < 1, why); if (d.id === 'TRF-1' || d.id.startsWith('PP')) ctx.alarm(d.id, 'PX_LANE', !!(ctx.fault(d.id, 'lane_down') || ctx.fault(d.id, 'egates_down')), ctx.faultEvent(d.id)); }
     discomfort += Math.min(12, (w / 60) * 0.4) + (d.area / Math.max(1, n) < 1.2 ? 6 : 0);
   }
+  // Heat, bad air and closed toilets also cost comfort.
+  const hv = ctx.state.mods.hvac as HvacState | undefined; if (hv) for (const id of ['HZ-CHK', 'HZ-AIR', 'HZ-ARR', 'HZ-PA', 'HZ-PB']) { const z = hv.z[id]!; discomfort += Math.min(9, Math.max(0, z.t - 25.5) * 2.6) + Math.min(3, Math.max(0, z.co2 - 1100) * 0.006); } if (!waterOk(ctx)) discomfort += 12;
   for (let i = 0; i < 10; i++) { const id = laneId(i); ctx.alarm(id, 'PX_LANE', ctx.fault(id, 'lane_down') > 0, ctx.faultEvent(id)); }
   ctx.setPoint('BLD-T.comfort', Math.max(0, 100 - discomfort));
   for (const id of Object.keys(ctx.state.points)) if (id.startsWith('GATE-')) ctx.setPoint(id, wait[id.slice(5, -8)] ?? 0);

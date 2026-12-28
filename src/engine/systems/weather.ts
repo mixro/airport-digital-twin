@@ -25,7 +25,7 @@ const approachLog = (v: number, target: number, rate: number) => Math.exp(approa
 export function sunElevation(t: number): number {
   // Low latitude: the sun passes nearly overhead at 12:30 local time.
   const h = ((localHour(t) - 12.5) / 24) * 2 * Math.PI;
-  return Math.asin(0.998 * Math.cos(h) * 0.99 - 0.02) * (180 / Math.PI);
+  return Math.asin(Math.max(-1, 0.998 * Math.cos(h) * 0.99 - 0.02)) * (180 / Math.PI);
 }
 /** Clear-sky daylight from 0 to 1. */
 export const daylight = (t: number) => Math.min(1, Math.max(0, (sunElevation(t) + 5) / 25));

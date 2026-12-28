@@ -21,3 +21,4 @@
 | Settling of jet fuel | One hour for each foot of depth is common; the model uses 3 hours | [National Academies, airport fuel systems](https://www.nap.edu/read/22141/chapter/6) | 2026-12-28 |
 | Sprinkler | A red glass bulb breaks at 68 °C | [Wikipedia, Fire sprinkler](https://en.wikipedia.org/wiki/ESFR) | 2026-12-28 |
 | Fuel pressure, pump flow, leak size, foam flow, fire growth, time limit for a proof (75 s) | Teaching values chosen for this airport | No single source | – |
+| Chiller COP, cooling water at 7 °C, water use of passengers, treatment air, lift speed, network times, prices of electricity, CO₂ of the grid | Teaching values chosen for this airport | No single source | – |

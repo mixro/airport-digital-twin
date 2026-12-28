@@ -5,6 +5,8 @@ import { FANS, FIRE_ZONES, FX, FZONE, PROOF_LIMIT, type Effect, type FireZone, t
 import { STAND, STANDS } from '@/seed/site';
 import { findStand, moveStand, type TrafficState } from './traffic';
 import { GATES } from './stands';
+import { airStopped } from './hvac';
+import { liftsSafe, stairsSafe } from './lifts';
 
 /** normal → one detector: staff check → two detectors, sprinkler or person: alarm → crew has checked: safe → reset */
 export type FireStage = 'normal' | 'check' | 'alarm' | 'safe';
@@ -46,6 +48,7 @@ function works(ctx: Ctx, d: FireZone, k: FxKey, s: FireState): { ok: boolean; as
   if (k === 'fan') return need(d.fan, 'smokefan_fail');
   if (k === 'doors') { const x = need(d.id.replace('FZ', 'FD'), 'door_fail'); return { ...x, ok: !ctx.faultEvent(x.asset, 'door_fail') }; } // a door without power closes by itself
   if (k === 'pump') return { ok: !!s.pump, asset: 'FP-1', ev: ctx.faultEvent('FP-1', 'firepump_fail') ?? ctx.supplyEvent('FP-1') };
+  if (k === 'hvac') return airStopped(ctx, d.id); if (k === 'lifts') return liftsSafe(ctx, d.id); if (k === 'escalators') return stairsSafe(ctx, d.id);
   return { ok: true, asset: d.id };
 }
 

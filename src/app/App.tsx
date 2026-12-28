@@ -22,12 +22,18 @@ const Navaids = lazy(() => import('./pages/Navaids'));
 const Fuel = lazy(() => import('./pages/Fuel'));
 const FireSafety = lazy(() => import('./pages/FireSafety'));
 const Rescue = lazy(() => import('./pages/Rescue'));
+const Hvac = lazy(() => import('./pages/Hvac'));
+const Water = lazy(() => import('./pages/Water'));
+const Lifts = lazy(() => import('./pages/Lifts'));
+const It = lazy(() => import('./pages/It'));
+const Energy = lazy(() => import('./pages/Energy'));
+const Security = lazy(() => import('./pages/Security'));
 const Learn = lazy(() => import('./pages/Learn'));
 
 function Soon({ id, phase }: { id: string; phase: number }) {
   return <Page id={id}><div className="rounded-lg border border-line bg-panel p-6"><h2 className="font-semibold">{t('soon.title')}</h2><p className="mt-1 text-muted">{t('soon.text', { n: phase })}</p></div></Page>;
 }
-const BUILT: Record<string, React.ReactNode> = { overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin />, airport3d: <Airport3D />, flights: <Flights />, traffic: <Traffic />, stands: <Stands />, pax: <Pax />, baggage: <Baggage />, electrical: <Electrical />, agl: <Agl />, navaids: <Navaids />, fuel: <Fuel />, fire: <FireSafety />, rescue: <Rescue />, learn: <Learn /> };
+const BUILT: Record<string, React.ReactNode> = { overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin />, airport3d: <Airport3D />, flights: <Flights />, traffic: <Traffic />, stands: <Stands />, pax: <Pax />, baggage: <Baggage />, electrical: <Electrical />, agl: <Agl />, navaids: <Navaids />, fuel: <Fuel />, fire: <FireSafety />, rescue: <Rescue />, hvac: <Hvac />, water: <Water />, lifts: <Lifts />, it: <It />, energy: <Energy />, security: <Security />, learn: <Learn /> };
 
 export function App() {
   const ready = useTwin((s) => s.snap !== null);

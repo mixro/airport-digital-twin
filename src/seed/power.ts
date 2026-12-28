@@ -95,8 +95,8 @@ export const powerPack: Pack = {
     { type: 'ups_fail', system: 'electrical', kinds: ['ups'], alarm: 'EL_UPS_FAULT' }, { type: 'battery_weak', system: 'electrical', kinds: ['ups'] },
   ],
 };
-/** Load of the building that has no model of its own, in kW: light, air, water and small machines. */
+/** Small loads without a model of their own, in kW: shops, kitchens, sockets, doors, small machines and the rooms of the tower and the cargo building. */
 export const BASE_KW: Record<string, (c: { hour: number; temp: number; people: number; dark: number }) => number> = {
-  'LV-T-E': (c) => 330 + c.dark * 60, 'LV-T-N': (c) => 520 + c.people * 0.11 + c.dark * 120, 'LV-PA-E': () => 70, 'LV-PB-E': () => 70, 'LV-PA-N': (c) => 120 + c.dark * 80, 'LV-PB-N': (c) => 120 + c.dark * 80,
-  'LV-BH': () => 50, 'LV-AF': () => 45, 'LV-TW': () => 85, 'LV-FU': () => 24, 'LV-CG': (c) => 210 + (c.hour > 6 && c.hour < 22 ? 90 : 0), 'LV-EC-E': () => 380, 'LV-EC-N': (c) => 260 + Math.min(1, Math.max(0, (c.temp - 16) / 18)) * 2100 + c.people * 0.09,
+  'LV-T-E': () => 130, 'LV-T-N': (c) => 230 + c.people * 0.05, 'LV-PA-E': () => 40, 'LV-PB-E': () => 40, 'LV-PA-N': () => 60, 'LV-PB-N': () => 60,
+  'LV-BH': () => 12, 'LV-AF': () => 42, 'LV-TW': () => 80, 'LV-FU': () => 12, 'LV-CG': (c) => 210 + (c.hour > 6 && c.hour < 22 ? 90 : 0), 'LV-EC-E': () => 60, 'LV-EC-N': () => 25,
 };

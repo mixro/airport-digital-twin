@@ -38,6 +38,7 @@ for (const s of [-1, 1]) {
   // Lift between bus gates and the gate level
   node(`GL${k}`, s * 150, 590, 'L1'); link(`P${k}596`, `GL${k}`); link(`GL${k}`, `BD${k}`);
 }
+for (const s of [-1, 1]) { const k = s < 0 ? 'W' : 'E'; node(`UB${k}`, s * 90, 678.6, 'L0'); node(`UT${k}`, s * 90, 665.4, 'L1'); link(`CH${k}`, `UB${k}`); N[`UB${k}`]!.to.push(`UT${k}`); link(`UT${k}`, `H${s * 100}`); } // escalators from arrivals up to check-in
 link('AW1', 'AE1'); link('RCW0', 'RCE0'); link('XDW', 'XDE');
 node('T0', 0, 616, 'L1'); link('AW1', 'T0', 'AE1');
 node('LL', -80, 645, 'L2'); link('LUW', 'LL');
@@ -81,41 +82,44 @@ const placeOf = (k: string) => { let p = places.get(k); if (!p) { if (places.siz
 export const placePos = (k: string): P3 => placeOf(k).p;
 
 /** Moving walkways carry people faster along the middle of each pier. */
-const pace = (a: P3, b: P3) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return Math.abs(a[0]) === 150 && Math.abs(b[0]) === 150 && a[1] === 6 && Math.min(a[2], b[2]) >= 390 ? l / 1.45 : l; };
+const pace = (a: P3, b: P3, out = '') => { const l = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); return Math.abs(a[0]) === 150 && Math.abs(b[0]) === 150 && a[1] === 6 && Math.min(a[2], b[2]) >= 390 && !(out && out.includes(a[0] < 0 ? (b[2] < a[2] ? 'a' : 'b') : b[2] < a[2] ? 'c' : 'd')) ? l / 1.45 : l; };
+/** An escalator that stands still: people take the lift at the end of the pier. */
+const shut = (u: string, v: string, out: string) => (out.includes('1') && u === 'ETW' && v === 'EBW') || (out.includes('2') && u === 'ETE' && v === 'EBE');
 const pos = (n: string): P3 => [N[n]!.x, N[n]!.y, N[n]!.z];
 const trees = new Map<string, { d: Record<string, number>; from: Record<string, string> }>();
-function tree(src: string) {
-  let t = trees.get(src);
+function tree(src: string, out: string) {
+  const key = src + out;
+  let t = trees.get(key);
   if (t) return t;
   const d: Record<string, number> = { [src]: 0 }, from: Record<string, string> = {}, open = new Set([src]);
   while (open.size) {
     let u = '', m = Infinity; for (const k of open) if (d[k]! < m) { m = d[k]!; u = k; }
     open.delete(u);
-    for (const v of N[u]!.to) { const c = m + pace(pos(u), pos(v)); if (c < (d[v] ?? Infinity)) { d[v] = c; from[v] = u; open.add(v); } }
+    for (const v of N[u]!.to) { if (out && shut(u, v, out)) continue; const c = m + pace(pos(u), pos(v), out); if (c < (d[v] ?? Infinity)) { d[v] = c; from[v] = u; open.add(v); } }
   }
-  trees.set(src, (t = { d, from }));
+  trees.set(key, (t = { d, from }));
   return t;
 }
 export interface Walk { p: P3[]; s: number[]; len: number }
 const walks = new Map<string, Walk>();
 const DIRECT = new Set(['Q>S', 'q>p', 'i>j', 'c>C', 'T>t', 'G>D', 'R>R', 'S>q', 'c>c', 'M>M', 'G>G', 'L>L']);
-/** The way between two places, with the pace length at every corner. Divide by the walking speed to get seconds. */
-export function walk(a: string, b: string): Walk {
-  const key = `${a}>${b}`;
+/** The way between two places, with the pace length at every corner. Divide by the walking speed to get seconds. `out` names the escalators and moving walks that stand still. */
+export function walk(a: string, b: string, out = ''): Walk {
+  const key = `${a}>${b}${out && `|${out}`}`;
   let w = walks.get(key);
   if (w) return w;
   const A = placeOf(a), B = placeOf(b), p: P3[] = [A.p];
   const same = a[0] === 'G' && b[0] === 'G' ? a.split('.')[0] === b.split('.')[0] : true;
   if (!(DIRECT.has(`${a[0]}>${b[0]}`) && same && A.p[1] === B.p[1])) {
     let best = Infinity, x = '', y = '';
-    for (const u of A.via) for (const v of B.via) { const c = pace(A.p, pos(u)) + (tree(u).d[v] ?? Infinity) + pace(pos(v), B.p); if (c < best) { best = c; x = u; y = v; } }
+    for (const u of A.via) for (const v of B.via) { const c = pace(A.p, pos(u), out) + (tree(u, out).d[v] ?? Infinity) + pace(pos(v), B.p, out); if (c < best) { best = c; x = u; y = v; } }
     if (best === Infinity) throw new Error(`No way ${key}`);
-    const mid: P3[] = []; for (let n: string | undefined = y; n; n = n === x ? undefined : tree(x).from[n]) mid.push(pos(n));
+    const mid: P3[] = []; for (let n: string | undefined = y; n; n = n === x ? undefined : tree(x, out).from[n]) mid.push(pos(n));
     p.push(...mid.reverse());
   }
   p.push(B.p);
-  const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1]! + pace(p[i - 1]!, p[i]!));
-  if (walks.size > 30_000) walks.clear();
+  const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1]! + pace(p[i - 1]!, p[i]!, out));
+  if (walks.size > 40_000) walks.clear();
   walks.set(key, (w = { p, s, len: s[s.length - 1]! }));
   return w;
 }
@@ -126,3 +130,5 @@ export function walkAt(w: Walk, u: number, out: { x: number; y: number; z: numbe
   out.x = a[0] + (b[0] - a[0]) * f; out.y = a[1] + (b[1] - a[1]) * f; out.z = a[2] + (b[2] - a[2]) * f; out.yaw = Math.atan2(b[0] - a[0], b[2] - a[2]);
   return out;
 }
+/** Does this way go down to arrivals by lift, because the escalator stands still? */
+export const usesLift = (a: string, b: string, out: string) => { const w = walk(a, b, out), v = walk(a, b); return w.len > v.len + 1 && w.p.some((p) => p[1] === 0) && w.p[0]![1] > 3; };

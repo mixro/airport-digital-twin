@@ -40,7 +40,7 @@ function personMaterial() {
 interface Way { p: P3[]; s: number[]; len: number }
 const way = (p: P3[]): Way => { const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1]! + Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1], p[i]![2] - p[i - 1]![2])); return { p, s, len: s[s.length - 1]! }; };
 const spot = { x: 0, y: 0, z: 0, yaw: 0 };
-interface Body { id: number; n: number; a: string; b: string; w?: Walk; t0: number; t1: number; mode: number; marks: number; bags: number; x: number; y: number; z: number; yaw: number; far: number; seen: number; ph: number }
+interface Body { id: number; out?: string | undefined; n: number; a: string; b: string; w?: Walk; t0: number; t1: number; mode: number; marks: number; bags: number; x: number; y: number; z: number; yaw: number; far: number; seen: number; ph: number }
 
 /** People, bags, belts and information screens. */
 export function peopleLayer(): SceneLayer {
@@ -93,15 +93,15 @@ export function peopleLayer(): SceneLayer {
   const load = (c: Crowd) => {
     const next = new Map<number, Body>(), R = c.rows;
     for (let i = 0; i < R.length; i += 9) {
-      const id = R[i]!, a = c.keys[R[i + 2]!]!, b = c.keys[R[i + 3]!]!, old = bodies.get(id), o: Body = old ?? { id, n: 1, a, b, t0: 0, t1: 0, mode: 0, marks: 0, bags: 0, x: NaN, y: 0, z: 0, yaw: 0, far: 0, seen: 0, ph: hash(id, 1) * 6 };
-      if (!old || old.a !== a || old.b !== b || old.mode !== R[i + 6]) { o.w = undefined; o.a = a; o.b = b; }
+      const id = R[i]!, a = c.keys[R[i + 2]!]!, [b, out] = c.keys[R[i + 3]!]!.split('|') as [string, string?], old = bodies.get(id), o: Body = old ?? { id, n: 1, a, b, t0: 0, t1: 0, mode: 0, marks: 0, bags: 0, x: NaN, y: 0, z: 0, yaw: 0, far: 0, seen: 0, ph: hash(id, 1) * 6 };
+      o.out = out; if (!old || old.a !== a || old.b !== b || old.mode !== R[i + 6]) { o.w = undefined; o.a = a; o.b = b; }
       o.n = R[i + 1]!; o.t0 = R[i + 4]!; o.t1 = R[i + 5]!; o.mode = R[i + 6]!; o.marks = R[i + 7]!; o.bags = R[i + 8]!; next.set(id, o);
     }
     bodies = next;
   };
   /** Where is this person at time `t`? */
   const locate = (b: Body, now: number) => {
-    if (b.mode === 0 && b.t1 > b.t0) { b.w ??= walk(b.a, b.b); return walkAt(b.w, (now - b.t0) / (b.t1 - b.t0), spot); }
+    if (b.mode === 0 && b.t1 > b.t0) { b.w ??= walk(b.a, b.b, b.out); return walkAt(b.w, (now - b.t0) / (b.t1 - b.t0), spot); }
     const p = placePos(b.b); spot.x = p[0]; spot.y = p[1]; spot.z = p[2]; spot.yaw = steady(b); return spot;
   };
 

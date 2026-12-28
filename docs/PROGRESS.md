@@ -12,6 +12,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 4. Passengers and baggage | Finished: every passenger with show-up time, queues, staff pools, security, passport control, shops, boarding and missed flights; every bag with its own way through 14 belts, two sorters, early store, make-up and carousels; safe order for jams; matching of bags and passengers; screens with a database link that can fail; people, bags and belts in 3D; two pages and two lessons |
 | 5. Power and airfield | Finished: 33 kV grid, 11 kV open ring, 400 V boards, protection with fault indicators, automatic change-over, three generators, three UPS with batteries, load steps, solar field; 19 light circuits; landing category from signals, lights, sensors, radar and batteries; pages Electrical, Airfield lighting, Navigation and weather; dark buildings, cables, exhaust and landing beams in 3D; three lessons |
 | 6. Fuel, fire and rescue | Finished: road tankers, three tanks, pumps, filters and an underground ring with valves; fuel account, tightness test, leak, spill and emergency stop; storm drains, oil separator, pond and flooded taxiway; nine fire zones with an eleven-step plan of command and proof; rescue vehicles, drills, aircraft fire and fire category; three pages, 3D drawing of fire, smoke, foam and water, and three lessons |
+| 7 Building services | Finished: heating and cooling, water, lifts and escalators, IT, security, lighting and energy, with pages, 3D equipment, faults and six lessons |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -53,14 +54,23 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 
 - `src/engine/systems/supply.ts` calculates which source feeds each part from the closed switches. No board knows its source in advance.
 - After a grid failure three boards wait for the grid: normal power of both piers and of the energy centre (chillers). The generators could not start them safely.
-- Every system can report its electrical load with `ctx.use`. Loads without a model use `BASE_KW` in `src/seed/power.ts` until phase 7.
+- Every system can report its electrical load with `ctx.use`. The rest of each board (shops, sockets) is `BASE_KW` in `src/seed/power.ts`.
 - `src/scene/flood.ts` holds the light level of each building zone. A dead board makes its zone dark.
 
 - Fuel is counted in litres. `fuelBalance` proves that every litre is in a tank, a truck, an aircraft or on the ground.
 - A fire zone empties by itself. The other zones keep working. If nobody resets a checked zone, the duty officer does it after 10 minutes.
 - An incident sends vehicles only after the crew time of about 30 seconds. The response time counts from the call.
 
+- One air zone stands for one large hall. A zone has one temperature, one CO₂ value and one valve loop with a 15 second sensor delay.
+- The normal day in the energy page is a measured clear day of this model (`NORMAL_MW` in `src/seed/energy.ts`).
+- Security calls always follow the steps look, close, send, report. What staff would search for is not described.
+
 ## Open work and known limits
+
+- Camera pictures are simple drawings with the real numbers of the twin, not renderings of the 3D scene.
+- The IT model has programs, servers, switches and links. It has no single data packets and no cyber attacks.
+- Lifts carry groups of people. The scene shows the cabins, but passengers in 3D walk only on the main ways.
+- Water pressure is one value for the whole airport.
 
 - A fuel tank rests 3 hours. A common rule is one hour for each foot of depth, which is much longer. The short time is a teaching choice.
 - Fuel trucks fill up at their parking place, not at the fuel farm.

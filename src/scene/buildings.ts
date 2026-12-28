@@ -51,7 +51,7 @@ export function buildBuildings(): Buildings {
     }
   }
   // Terminal roof plant: air handling units and skylights
-  for (let i = 0; i < 8; i++) { const x = -140 + i * 40; rf.box(x - 6, 20.4, 612, x + 6, 23.6, 622, '#b9c2c4'); rf.box(x + 6, 21, 615, x + 14, 22.4, 618, '#a3adb0'); }
+  for (const x of [-140, 140]) { rf.box(x - 6, 20.4, 612, x + 6, 23.6, 622, '#b9c2c4'); rf.box(x + 6, 21, 615, x + 14, 22.4, 618, '#a3adb0'); }
   for (let i = 0; i < 7; i++) rf.box(-128 + i * 40, 20.4, 640, -112 + i * 40, 20.9, 672, '#7f9dab');
   for (const px of [-150, 150]) for (let z = 360; z < 590; z += 60) rf.box(px - 4, 13.9, z, px + 4, 16.4, z + 8, '#b9c2c4');
   // Elevated departures road with columns
@@ -69,7 +69,6 @@ export function buildBuildings(): Buildings {
   for (const [x0, z0, x1, z1] of [[-1010, 456, -850, 457], [-1010, 504, -850, 505], [-1010, 456, -1009, 505], [-851, 456, -850, 505]] as const) pl.box(x0, 0, z0, x1, 1.8, z1, '#b5b0a4');
   // Energy centre outside: transformers, cooling towers, stacks
   for (const x of [245, 262]) { pl.box(x, 0, 622, x + 9, 4.5, 634, '#7e8f86'); for (let i = 0; i < 3; i++) pl.cyl(x + 2 + i * 2.5, 4.5, 628, 0.3, 1.6, '#6e4a36', 0.2, 8); }
-  for (let i = 0; i < 5; i++) pl.box(290 + i * 11, 12.8, 646, 299 + i * 11, 18.5, 656, '#aab6b8');
   for (let i = 0; i < 3; i++) pl.cyl(250 + i * 9, 12, 690, 0.8, 9, '#8b9394', 0.8, 12);
   // Pond wall, water plant basins
   for (const [x0, z0, x1, z1] of [[POND.x0 - 1, POND.z0 - 1, POND.x1 + 1, POND.z0], [POND.x0 - 1, POND.z1, POND.x1 + 1, POND.z1 + 1], [POND.x0 - 1, POND.z0, POND.x0, POND.z1], [POND.x1, POND.z0, POND.x1 + 1, POND.z1]] as const) pl.box(x0, 0, z0, x1, 1, z1, '#b7b7ae');
@@ -107,7 +106,7 @@ export function buildBuildings(): Buildings {
       if (r.tone === 'staff' || r.tone === 'plant') { const h = l === 'L2' || r.tone === 'plant' ? 2.8 : 1.1, c = '#e6e8e6'; if (!['RM-SEC', 'RM-PPD', 'RM-IMM', 'RM-CUS'].includes(r.id)) { b.box(r.x0, y, r.z0, r.x1, y + h, r.z0 + 0.15, c); b.box(r.x0, y, r.z0, r.x0 + 0.15, y + h, r.z1, c); b.box(r.x1 - 0.15, y, r.z0, r.x1, y + h, r.z1, c); b.box(r.x0, y, r.z1 - 0.15, r.x1 - 3, y + h, r.z1, c); } }
     }
     for (let x = -150; x <= 150; x += 30) for (const z of [608, 640, 674]) { b.cyl(x, y, z, 0.45, 5.6, '#c7ccca', 0.45, 10); if (l !== 'L2') b.box(x - 13, y + 5.5, z + 9.6, x + 13, y + 5.6, z + 10, '#fffdf2'); }
-    for (const s of LIFTS) if (l !== 'L2' || s.z > 600) b.box(s.x - 1.4, y, s.z - 1.5, s.x + 1.4, y + 3.2, s.z + 1.5, '#8297a0');
+    for (const s of LIFTS) if (l !== 'L2' || s.z > 600) { for (const [dx, dz] of [[-1.5, -1.6], [1.5, -1.6], [-1.5, 1.6], [1.5, 1.6]] as const) b.box(s.x + dx - 0.12, y, s.z + dz - 0.12, s.x + dx + 0.12, y + 5.5, s.z + dz + 0.12, '#8297a0'); b.box(s.x - 1.6, y + 2.5, s.z + 1.5, s.x + 1.6, y + 3.1, s.z + 1.7, '#4b5f68'); b.box(s.x - 1.6, y, s.z - 1.7, s.x + 1.6, y + 5.5, s.z - 1.62, '#aebbc0'); }
   }
   // L1: check-in islands, security, passport control, shops, gate lounges
   const L1 = floors.L1, y1 = LEVELS.L1;
@@ -140,9 +139,16 @@ export function buildBuildings(): Buildings {
   // B1: plant and server rooms. The baggage system draws its own belts.
   const B1 = floors.B1, yb = LEVELS.B1;
   for (let i = 0; i < 6; i++) B1.box(-155 + i * 14, yb, 612, -146 + i * 14, yb + 3, 618, rng.next() > 0.5 ? '#6f8f86' : '#7d8890');
-  for (let i = 0; i < 8; i++) B1.box(-94 + i * 3.6, yb, 659, -92.4 + i * 3.6, yb + 2.2, 669, '#2d3a41');
-  // Escalators
-  for (const e of ESCALATORS) { const a = LEVELS[e.from], c = LEVELS[e.to], lo = Math.min(a, c), g = new THREE.BoxGeometry(1.2, 0.5, 13.4); floors[lo === 0 ? 'L0' : 'L1'].add(g, '#5a656a', e.x, lo + 3, e.z, 0, Math.sign(c - a) * 0.463); }
+  for (let i = 0; i < 10; i++) for (const z of [660, 666]) B1.box(-150 + i * 4.4, yb, z, -146.4 + i * 4.4, yb + 2.1, z + 1.1, '#2d3a41');
+  // The opening in the upper floor above each escalator, with a glass guard.
+  for (const e of ESCALATORS) {
+    const a = LEVELS[e.from], c = LEVELS[e.to], top = Math.max(a, c), s = Math.sign(c - a), f = floors[top === LEVELS.L1 ? 'L1' : 'L2'], z0 = e.z - s * 6.2, z1 = e.z + s * 1.2;
+    f.box(e.x - 0.85, top + 0.01, Math.min(z0, z1), e.x + 0.85, top + 0.03, Math.max(z0, z1), '#20282c').box(e.x - 0.65, top + 0.02, z0 - 0.7, e.x + 0.65, top + 0.05, z0 + 0.7, '#8d9a9f');
+    for (const q of [-0.9, 0.9]) f.box(e.x + q - 0.04, top, Math.min(z0, z1), e.x + q + 0.04, top + 1.05, Math.max(z0, z1), '#8fb0ba');
+    f.box(e.x - 0.9, top, z1 - 0.04, e.x + 0.9, top + 1.05, z1 + 0.04, '#8fb0ba');
+  }
+  // Escalators: the frame and the two sides. The moving steps are in services.ts.
+  for (const e of ESCALATORS) { const a = LEVELS[e.from], c = LEVELS[e.to], lo = Math.min(a, c), t = Math.sign(c - a) * 0.463, f = floors[lo === 0 ? 'L0' : 'L1']; f.add(new THREE.BoxGeometry(1.3, 0.35, 13.4), '#4c565b', e.x, lo + 2.75, e.z, 0, t); for (const q of [-0.72, 0.72]) f.add(new THREE.BoxGeometry(0.08, 0.95, 13.6), '#9fb3bb', e.x + q, lo + 3.45, e.z, 0, t).add(new THREE.BoxGeometry(0.14, 0.1, 13.8), '#22292d', e.x + q, lo + 3.98, e.z, 0, t); }
   // Roof level uses the same objects as the shell roof.
   for (const l of ['B1', 'L0', 'L1', 'L2', 'RF'] as const) mk(l, floors[l].empty ? floors[l].box(0, 25, 0, 0.01, 25.01, 0.01, '#fff') : floors[l]);
 

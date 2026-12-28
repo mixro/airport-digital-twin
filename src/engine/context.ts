@@ -121,9 +121,10 @@ export class Ctx {
   }
 
   setPoint(id: string, v: number, q: Quality = 'good') {
-    const p = this.state.points[id];
+    const p = this.state.points[id], asset = id.slice(0, id.lastIndexOf('.'));
     if (!p) { this.state.points[id] = { v, q, t: this.state.t }; return; }
-    if (this.fault(id.slice(0, id.lastIndexOf('.')), 'sensor_stuck')) { p.q = this.state.t - p.t > 60 ? 'stale' : 'good'; return; }
+    if (this.state.dark[asset]) { p.q = 'stale'; return; }
+    if (this.fault(asset, 'sensor_stuck')) { p.q = this.state.t - p.t > 60 ? 'stale' : 'good'; return; }
     p.v = v; p.q = q; p.t = this.state.t;
   }
   val(id: string): number { return this.state.points[id]?.v ?? 0; }
