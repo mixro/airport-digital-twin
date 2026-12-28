@@ -39,7 +39,7 @@ test('one flight from the final approach to the departure', async ({ page }) => 
 
 test('the lesson about the runway works from start to finish', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/learn?fresh&hour=8'); await ready(page);
+  await page.goto('/learn?tab=lessons&fresh&hour=8'); await ready(page);
   await page.getByRole('button', { name: 'Start', exact: true }).first().click();
   const box = page.getByRole('complementary', { name: 'Lesson' }), next = () => box.getByRole('button', { name: 'Next' }).click(), show = () => box.getByRole('button', { name: 'Show me the place' }).click();
   await next(); await show(); await expect(box).toHaveAttribute('data-done', 'true', { timeout: 20_000 }); await next();

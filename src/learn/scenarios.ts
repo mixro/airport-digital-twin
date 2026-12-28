@@ -6,7 +6,7 @@ import type { Args, SystemId } from '@/engine/types';
 
 /** One step of a plan: minutes after the start, command, target and values. A target can depend on the airport of that moment. */
 export type Act = [min: number, cmd: string, target?: string | ((c: Ctx) => string | undefined), args?: Args | ((c: Ctx) => Args)];
-export type Group = 'runway' | 'stands' | 'terminal' | 'baggage' | 'fuel' | 'power' | 'building' | 'fire' | 'digital' | 'landside';
+export type Group = 'runway' | 'stands' | 'terminal' | 'baggage' | 'fuel' | 'power' | 'building' | 'fire' | 'digital' | 'landside' | 'shift';
 export interface Scenario {
   id: string; group: Group; hour: number; min: number; // local start hour, length in minutes
   traffic?: number; weather?: string;
@@ -88,5 +88,4 @@ export const SCENARIOS: Scenario[] = [
   { id: 'coldstore', group: 'landside', hour: 9, min: 180, weather: 'hot', acts: [F(10, 'cold_fail', 'CST-1')], best: [[12, 'cargo.cool'], fix(12, 'CST-1')], stages: [10, 50, 120], systems: ['cargo', 'landside'], see: ['CST-1.temp', 'CST-1.units'], look: 'CST-1', proof: { alarm: 'CG_COLD', worse: { f: 'CST-1.temp', by: 5 } } },
   { id: 'cargoscan', group: 'landside', hour: 8, min: 180, acts: [F(5, 'cargo_scan', 'CGX-1'), F(5, 'cargo_scan', 'CGX-2')], best: [fix(6, 'CGX-1'), fix(6, 'CGX-2')], stages: [5, 40, 120], systems: ['cargo', 'traffic'], see: ['CGX-1.cgqueue', 'BLD-CG.cgleft', 'BLD-CG.export'], look: 'CGX-1', proof: { alarm: 'CG_SCAN', worse: { f: 'CGX-1.cgqueue', by: 15 } } },
 ];
-export const SCENARIO = new Map(SCENARIOS.map((s) => [s.id, s]));
 export const GROUPS_SC = ['runway', 'stands', 'terminal', 'baggage', 'fuel', 'power', 'building', 'fire', 'digital', 'landside'] as const;

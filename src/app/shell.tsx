@@ -10,6 +10,8 @@ import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
 import { SimBar } from './components/simbar';
+import { GlossCard } from './components/rich';
+import { ShiftTalk } from './components/shift';
 import { LessonPlayer } from './components/lesson';
 import { useAlarmCount } from './components/status';
 import { WhyDialog } from './components/why';
@@ -106,6 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <SimBar />
       <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <ShiftTalk />
         <LessonPlayer />
         <nav aria-label={t('nav.main')} className={`noprint hidden shrink-0 overflow-y-auto border-r border-line bg-panel py-2 md:block ${navIcons ? 'w-14' : 'w-56'}`}>
           <button className="mx-2 mb-1 flex min-h-9 items-center gap-2 rounded px-2 text-sm hover:bg-panel2" onClick={() => set({ navIcons: !navIcons })} aria-label={t(navIcons ? 'nav.grow' : 'nav.shrink')}>{navIcons ? <PanelLeftOpen size={18} aria-hidden /> : <><PanelLeftClose size={18} aria-hidden />{t('nav.shrink')}</>}</button>
@@ -121,6 +124,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <button className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-line text-xs" onClick={() => setDrawer(true)}><Menu size={20} aria-hidden />{t('nav.more')}</button>
       </nav>
+      <GlossCard />
       {drawer && (
         <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label={t('nav.menu')}>
           <div className="w-72 max-w-[85vw] overflow-y-auto bg-panel py-2">

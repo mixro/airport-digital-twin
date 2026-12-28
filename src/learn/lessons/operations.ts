@@ -26,6 +26,19 @@ export const operations: Lesson[] = [
     ],
   },
   {
+    id: 'chain1', system: 'operations', steps: [
+      { k: 'read', go: '/' },
+      { k: 'do', go: '/electrical', check: (c) => active(c, 'grid_loss').length > 0, solve: () => [{ select: 'GF-1' }, add('GF-1', 'grid_loss'), { wait: 2 }] },
+      { k: 'predict', go: '/', options: 3, right: 1 },
+      { k: 'see', go: '/', fast: 10, check: (c) => c.snap.t - c.t0 > 30 && (c.snap.alarms.some((a) => a.active && a.asset.startsWith('CAR-')) || c.snap.t - c.t0 > 600), solve: () => [{ wait: 200 }] },
+      { k: 'do', go: '/alarms', check: (c) => c.why !== null, solve: (c) => [{ go: '/alarms' }, { why: c.snap.alarms[0]!.ev }] },
+      { k: 'quiz', go: '/alarms', options: 3, right: 1 },
+      { k: 'do', go: '/electrical', check: (c) => !active(c, 'grid_loss').length, solve: (c) => clear(c, 'grid_loss') },
+      { k: 'quiz', go: '/', options: 3, right: 2 },
+      { k: 'read' },
+    ],
+  },
+  {
     id: 'cargo1', system: 'cargo', steps: [
       { k: 'read', go: '/cargo' },
       { k: 'quiz', go: '/cargo', options: 3, right: 1 },

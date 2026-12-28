@@ -76,8 +76,9 @@ export class World {
     const sel = this.item(this.selected);
     this.rig.follow = sel ? _v.set(sel.x, sel.y, sel.z) : null; if (sel) this.rig.followYaw = sel.yaw;
     this.rig.update(dt, cam);
-    const g = this.rig.state, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
-    const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || ((g.view === 'overview' || g.view === 'follow') && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;
+    // Who follows a person inside a building sees that floor open, like in the inside view.
+    const rig = this.rig.state, g = rig.view === 'follow' && sel?.indoor ? { ...rig, view: 'inside' as View, level: sel.indoor } : rig, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
+    const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || (g.view === 'overview' && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;
     if (key !== this.modeKey) {
       this.modeKey = key;
       this.build.mode(g.view === 'inside' ? 'open' : g.view === 'xray' || g.view === 'under' || open ? 'xray' : g.view === 'walk' ? 'glass' : 'solid', g.level, g.view === 'tower');

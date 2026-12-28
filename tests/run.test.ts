@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { REGISTRY } from '@/seed/registry';
 import { debrief } from '@/learn/run';
-import { GROUPS_SC, SCENARIO, SCENARIOS } from '@/learn/scenarios';
+import { SCENARIO } from '@/learn/plans';
+import { GROUPS_SC, SCENARIOS } from '@/learn/scenarios';
 import { has } from '@/i18n';
 import { Host } from '@/twin/host';
 import { play } from './scenarios';
@@ -12,7 +13,7 @@ const student = (h: Host, type: string, target: string) => expect(h.command({ ty
 
 describe('simulation center', () => {
   it('has at least 40 scenarios, texts for all of them, and covers every system and every group', () => {
-    expect(SCENARIOS.length).toBeGreaterThanOrEqual(40); expect(SCENARIO.size).toBe(SCENARIOS.length);
+    expect(SCENARIOS.length).toBeGreaterThanOrEqual(40); expect(new Set(SCENARIOS.map((s) => s.id)).size).toBe(SCENARIOS.length);
     for (const s of SCENARIOS) { for (const k of ['', '.about', '.1', '.2', '.3', '.tip']) expect(has(`sc.${s.id}${k}`), s.id + k).toBe(true); expect(s.stages[0] < s.stages[1] && s.stages[1] < s.stages[2] && s.stages[2] < s.min, s.id).toBe(true); for (const b of s.best) expect(b[0]).toBeGreaterThanOrEqual(0); }
     const used = new Set(SCENARIOS.flatMap((s) => s.systems)); expect([...new Set([...REGISTRY.assets.values()].map((a) => a.system))].filter((x) => !['core', 'maintenance', 'operations'].includes(x) && !used.has(x))).toEqual([]);
     expect(GROUPS_SC.filter((g) => !SCENARIOS.some((s) => s.group === g))).toEqual([]);

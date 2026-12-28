@@ -23,3 +23,4 @@
 | Fuel pressure, pump flow, leak size, foam flow, fire growth, time limit for a proof (75 s) | Teaching values chosen for this airport | No single source | – |
 | Chiller COP, cooling water at 7 °C, water use of passengers, treatment air, lift speed, network times, prices of electricity, CO₂ of the grid | Teaching values chosen for this airport | No single source | – |
 | Cargo cut-off (45 minutes), work times of docks, scanners and build-up, road capacity (2,300 vehicles an hour), shares of cars, taxis and buses, service hours, repair times, spare parts | Teaching values chosen for this airport | No single source | – |
+| Scores of exercises and shifts, points for hints, time limits for a reaction in a shift | Teaching values chosen for this app | No single source | – |

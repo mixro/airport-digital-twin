@@ -3,7 +3,8 @@ import { GONE } from '@/engine/flights';
 import { addRec, type Rec, type RecordState } from '@/engine/systems/records';
 import type { TrafficState } from '@/engine/systems/traffic';
 import type { Args, LoggedCommand, SimEvent, StartConfig } from '@/engine/types';
-import { SCENARIO, type Act, type Figure } from './scenarios';
+import { SCENARIO } from './plans';
+import type { Act, Figure } from './scenarios';
 
 export interface Extra { type: string; target: string; min: number; severity: number }
 export type RunKind = 'student' | 'normal' | 'alone' | 'best';

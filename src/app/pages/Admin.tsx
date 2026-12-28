@@ -1,3 +1,4 @@
+import { download } from '../download';
 import { useState } from 'react';
 import { Labeled, nameOf, Page, Section } from '../components/ui';
 import { control, query, send, useTwin } from '@/twin/store';
@@ -10,12 +11,6 @@ import { hm } from '@/engine/time';
 import { t } from '@/i18n';
 import type { Role } from '@/engine/types';
 
-export function download(name: string, text: string, type = 'application/json') {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 /** The rights table comes from the same list that the engine checks. */
 function Rights() {

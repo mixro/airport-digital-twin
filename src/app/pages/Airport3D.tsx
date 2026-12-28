@@ -49,6 +49,15 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
     if (innerWidth >= 768 && innerWidth < 1500) setPref({ navIcons: true });
     // The link is read again when it changes, for example by a lesson.
   }, [world, params]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A journey can ask for a real passenger or aircraft. The first one that is there now is followed.
+  useEffect(() => {
+    const f = params.get('follow'); if (f !== 'passenger' && f !== 'aircraft') return;
+    let n = 0; const id = setInterval(() => {
+      const list = world.items().filter((i) => i.id.startsWith(f === 'passenger' ? 'PX-' : 'AC-')), tr = useTwin.getState().snap?.mods.traffic as { flights: Record<string, { st: string }> } | undefined;
+      const hit = f === 'passenger' ? list.find((i) => i.indoor === 'L1') ?? (n > 12 ? list[0] : undefined) : list.find((i) => ['final', 'landed', 'taxiin'].includes(tr?.flights[i.id]?.st ?? '')) ?? list.find((i) => tr?.flights[i.id]?.st.startsWith('taxi')) ?? list[0];
+      if (hit) { clearInterval(id); select(hit.id); world.selected = hit.id; world.rig.set({ view: 'follow', ...(f === 'passenger' ? { dist: 24, pitch: 0.75 } : { dist: 85, pitch: 0.25 }) }); } else if (++n > 20) { clearInterval(id); toast(t('jo.none')); }
+    }, 250); return () => clearInterval(id);
+  }, [world, params, select, toast]);
   useEffect(() => { world.selected = selected; world.setPath([]); setPath([]); setFold(false); }, [world, selected]);
   useEffect(() => () => useTwin.getState().select(null), []);
 

@@ -3,10 +3,13 @@ import { useSearchParams } from 'react-router';
 import { useWidth } from '../components/chart';
 import { useSlow } from '../components/status';
 import { fmt, Labeled, Page, Section } from '../components/ui';
-import { download } from './Admin';
+import { download } from '../download';
 import type { Reason } from '@/engine/flights';
 import { addRec, type Rec } from '@/engine/systems/records';
 import { hm } from '@/engine/time';
+import { EXERCISES, KITS } from '@/learn/faults';
+import { SHIFTS } from '@/learn/shifts';
+import { SKILLS } from '@/learn/skills';
 import { LESSONS } from '@/learn/lessons';
 import { useLearn } from '@/learn/store';
 import { query, useTwin } from '@/twin/store';
@@ -48,8 +51,15 @@ function Bars({ rows, cols, label }: { rows: Rec[]; cols: Col[]; label: (r: Rec)
   );
 }
 function LearnTable() {
-  const res = useLearn((s) => s.results);
-  return <table className="w-full text-sm"><thead className="text-muted"><tr><th className="cell">{t('rp.c.lesson')}</th><th className="cell">{t('rp.c.state')}</th></tr></thead><tbody>{LESSONS.map((l) => <tr key={l.id}><td className="cell">{t(`les.${l.id}.title`)}</td><td className="cell">{res[l.id] ? `${t('rp.done')} (${res[l.id]!.first}/${res[l.id]!.of})` : <span className="text-muted">{t('rp.open')}</span>}</td></tr>)}</tbody></table>;
+  const s = useLearn(), head = 'text-left text-muted', of = (k: string) => Math.round((100 * s.quiz[k]!.best) / s.quiz[k]!.of);
+  const rows: [string, string, string | undefined][] = [
+    ...LESSONS.map((l): [string, string, string | undefined] => ['lc.tab.lessons', t(`les.${l.id}.title`), s.results[l.id] && t('lp.first', { n: s.results[l.id]!.first, m: s.results[l.id]!.of })]),
+    ...SKILLS.map((k): [string, string, string | undefined] => ['lc.tab.quiz', t(`system.${k}`), s.quiz[k] && `${of(k)} %`]),
+    ...EXERCISES.map((e): [string, string, string | undefined] => ['lc.tab.faults', t(`ff.${e.id}`), s.faults[e.id] && t('ff.best', { n: s.faults[e.id]!.best })]),
+    ...KITS.map((k): [string, string, string | undefined] => ['lc.tab.repair', t(`kit.${k}`), s.repairs[k] && (s.repairs[k].wrong ? t('kit.done2', { n: s.repairs[k].wrong }) : t('kit.done'))]),
+    ...SHIFTS.map((x): [string, string, string | undefined] => ['lc.tab.shifts', t(`sc.${x.id}`), s.shifts[x.id] && t('sh.best', { n: s.shifts[x.id]!.best })]),
+  ];
+  return <><table className="w-full text-sm"><thead className={head}><tr><th className="cell">{t('rp.c.kind')}</th><th className="cell">{t('rp.c.work')}</th><th className="cell">{t('rp.c.state')}</th></tr></thead><tbody>{rows.map(([k, n, r], i) => <tr key={i} className={r ? 'font-semibold' : 'text-muted'}><td className="cell">{t(k)}</td><td className="cell">{n}</td><td className="cell">{r ?? '–'}</td></tr>)}</tbody></table><p className="mt-2 text-sm">{t('lc.honest')}</p></>;
 }
 export default function Reports() {
   const [q, setQ] = useSearchParams(), kind = q.get('r') ?? 'punct', range = q.get('d') ?? 'today', R = REPORTS[kind], tick = useSlow(60), [rows, setRows] = useState<Rec[]>([]), start = useTwin((s) => (s.events.length < 2900 ? s.events[0]?.t : undefined)) ?? rows[0]?.t ?? 0;

@@ -2,7 +2,7 @@
 import { Host } from './host';
 import type { StartConfig } from '@/engine/types';
 import type { RunKind, RunSpec } from '@/learn/run';
-import { SCENARIO } from '@/learn/scenarios';
+import { SCENARIO } from '@/learn/plans';
 
 /** Runs the same day again without a screen: the normal day, the event without an answer, and the good plan. */
 export interface BenchJob { key: string; cfg: StartConfig; spec: RunSpec }

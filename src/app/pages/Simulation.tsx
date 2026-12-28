@@ -1,13 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Plus, Trash2 } from 'lucide-react';
+import { ShiftScore } from '../components/shift';
 import { EventTable } from '../components/events';
+import { Rich } from '../components/rich';
 import { LineChart } from '../components/chart';
 import { Decisions, SYSTEM_PATH, useSlow } from '../components/status';
 import { fmt, Labeled, nameOf, Page, pointText, Section, Status } from '../components/ui';
 import { hm } from '@/engine/time';
 import { fig, FIGURES, result, type Extra, type RunKind } from '@/learn/run';
-import { GROUPS_SC, SCENARIO, SCENARIOS, type Figure, type Scenario } from '@/learn/scenarios';
+import { SCENARIO } from '@/learn/plans';
+import { GROUPS_SC, SCENARIOS, type Figure, type Scenario } from '@/learn/scenarios';
+import { SHIFT } from '@/learn/shifts';
 import { REGISTRY } from '@/seed/registry';
 import { WEATHER } from '@/seed/weather';
 import { t } from '@/i18n';
@@ -157,16 +161,17 @@ function Result({ run, s, report }: { run: RunView; s: Scenario; report: RunRepo
   const target = (x?: string) => { const [a, c] = (x ?? '').split('|'); return !a ? '' : c ? `: ${t(`alarm.${c}`)}, ${nameOf(a)}` : `: ${nameOf(a)}`; };
   return (
     <div className="mb-3 space-y-3" data-result={say ?? 'wait'}>
+      {SHIFT.has(s.id) && <ShiftScore run={run} report={report} />}
       <Section id="result" title={t('sim.result')}>
         {cut && <p className="mb-2 text-sm text-warn">{t('sim.early', { n })}</p>}
-        {say ? <p className="mb-2 text-lg font-semibold"><Status tone={say === 'worse' ? 'warn' : say === 'none' ? 'info' : 'ok'}>{t(`sim.sum.${say}`)}</Status></p> : <p className="mb-2 text-sm" role="status">{t('sim.wait', { n: have, m: need })}</p>}
+        {say && SHIFT.has(s.id) ? null : say ? <p className="mb-2 text-lg font-semibold"><Status tone={say === 'worse' ? 'warn' : say === 'none' ? 'info' : 'ok'}>{t(`sim.sum.${say}`)}</Status></p> : <p className="mb-2 text-sm" role="status">{t('sim.wait', { n: have, m: need })}</p>}
         <div className="overflow-x-auto" tabIndex={0}><table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="cell" />{cols.map((k) => <th key={k} className="cell text-right">{t(`sim.col.${k === 'student' ? 'you' : k}`)}</th>)}<th className="cell text-right">{t('sim.col.diff')}</th></tr></thead>
           <tbody>{FIGURES.map((f, i) => <tr key={f} data-row={f}><th className="cell text-left font-normal">{t(`fig.${f}`)}</th>{cols.map((k) => { const x = res(k); return <td key={k} data-col={k} className={`cell text-right whitespace-nowrap tabular-nums ${k === 'student' ? 'font-semibold' : ''}`}>{x ? val(f, x[i]!) : '…'}</td>; })}<td className="cell text-right whitespace-nowrap tabular-nums">{normal ? diff(f, you[i]! - normal[i]!) : '…'}</td></tr>)}</tbody></table></div>
         <p className="mt-2 text-xs text-muted">{t('sim.resultHelp')}</p>
       </Section>
       <Section id="debrief" title={t('sim.debrief')}>
         <div className="grid gap-x-6 gap-y-4 lg:grid-cols-2">
-          <div className="min-w-0"><h3 className="mb-1 font-semibold">{t('sim.why')}</h3><p className="mb-3 max-w-prose">{t(`sc.${s.id}.tip`)}</p>
+          <div className="min-w-0"><h3 className="mb-1 font-semibold">{t('sim.why')}</h3><p className="mb-3 max-w-prose"><Rich>{t(`sc.${s.id}.tip`)}</Rich></p>
             <h3 className="mb-1 font-semibold">{t('sim.advice')}</h3>{d.advice.length ? <ul className="mb-3 text-sm">{d.advice.map((a, i) => <li key={i} className="flex flex-wrap gap-x-3 border-b border-line py-1"><b className="w-20 shrink-0">{t('sim.adviceMin', { n: Math.floor(a.min) })}</b><span className="min-w-40 flex-1 first-letter:uppercase">{t(`cmd.${a.cmd}`)}{target(a.target)}</span>{a.done === undefined ? <Status tone="info">{t('sim.adviceMiss')}</Status> : <Status tone="ok">{t('sim.adviceDone', { n: m(a.done) })}</Status>}</li>)}</ul> : <p className="mb-3 text-sm">{t('sim.adviceNone')}</p>}
             <h3 className="mb-1 font-semibold">{t('sim.mine')}</h3>{d.mine.length ? <ul className="max-h-60 overflow-auto text-sm" tabIndex={0}>{d.mine.map((x, i) => <li key={i} className="border-b border-line py-1"><span className="mr-3 text-muted tabular-nums">{hm(x.t)}</span><span className="inline-block first-letter:uppercase">{t(`cmd.${x.cmd}`)}{target(x.target)}</span>{!x.ok && <span className="text-warn"> ({t('sim.refused')})</span>}</li>)}</ul> : <p className="text-sm">{t('sim.mineNone')}</p>}
           </div>

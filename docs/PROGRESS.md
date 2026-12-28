@@ -15,6 +15,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 7 Building services | Finished: heating and cooling, water, lifts and escalators, IT, security, lighting and energy, with pages, 3D equipment, faults and six lessons |
 | 8 Operations center | Finished: overview with status, decisions and controls for the whole day; cargo terminal, access road, parking, taxis and buses; job orders, technicians, spare parts and planned work; reports with live data and marked synthetic history; rights table; cargo hall, road traffic and technicians in 3D; four lessons |
 | 9 Simulation Center | Finished: 49 scenarios in ten groups with own time, traffic, weather, seed and extra faults; automatic and guided mode; a control bar on every page; the same day without the fault, without an answer and with a good plan in a second worker; going back, watching again and deciding again; result, debrief and reaction times |
+| 10 Learning | Finished: 21 lessons, five journeys in 3D, 28 hidden-fault exercises in three levels, eight safe repairs, six shift challenges with messages and a score, 120 quiz questions, a glossary of 90 words with pop-ups, skill map with next step, result file, printable summary, and an instructor view with exercise codes and a class table |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -79,6 +80,12 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - A cooling plant without water flow keeps its cooling water below the air temperature, and starts again when the chilled water is warm. Before, it could not start again on a hot day.
 - In fog, departures need a larger gap to arrivals and only three aircraft taxi at the same time.
 
+- `src/learn/plans.ts` joins scenarios and shifts, so both use the same run, comparison and debrief. A shift is a scenario of 100 minutes with several events and three messages.
+- The score of a shift compares the student with the run without an answer and the run with a good plan. Weights: safety 35, delay 25, passenger care 20, communication 15, energy 5.
+- A hidden fault is a normal fault with `hidden: true`. The worker never sends it to the page, only the number of hidden faults. The browser storage holds the answer, so exercises are not safe for an exam.
+- An exercise code holds fault, place, time, weather and seed. It is mixed, not encrypted.
+- `pieces()` in `src/app/components/rich.tsx` finds glossary words in every learning text.
+
 ## Open work and known limits
 
 - The good plan of a scenario is one good answer, not proved to be the best one. Some scenarios have no plan, because no command shortens them.
@@ -120,3 +127,5 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 
 - Pages of later phases show a note with their phase number.
 - Frame rate on a real graphics card and behaviour on a real phone are not tested.
+- The score of a shift can be high when the good plan itself is not perfect. It is a guide for a talk, not a mark.
+- Glossary words have a link to their place in 3D, not a separate picture.

@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { Flag, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react';
-import { SCENARIO } from '@/learn/scenarios';
+import { SCENARIO } from '@/learn/plans';
+import { SHIFT } from '@/learn/shifts';
+import { useLearn } from '@/learn/store';
 import { t } from '@/i18n';
 import { compare } from '@/twin/compare';
 import { control, useTwin } from '@/twin/store';
@@ -15,6 +17,8 @@ export function SimBar() {
   const id = run?.id, extras = JSON.stringify(run?.extras ?? []);
   useEffect(() => { if (id && cfg) compare(cfg, { id, mode: 'auto', kind: 'normal', extras: JSON.parse(extras) }); }, [id, cfg?.seed, cfg?.startLocalHour, cfg?.traffic, cfg?.weather, extras]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (speed) last = speed; }, [speed]);
+  const done = run?.over !== undefined && run.over - run.t0 > 600;
+  useEffect(() => { if (id && done && !SHIFT.has(id)) { const s = useLearn.getState(); if (!s.runs[id]) s.set({ runs: { ...s.runs, [id]: new Date().toISOString() } }); } }, [id, done]);
   if (!run || !cfg || !SCENARIO.has(run.id)) return null;
   const go = (v: number) => void control({ op: 'speed', speed: v }), over = run.over !== undefined, min = Math.max(0, now - Math.floor(run.t0 / 60)), len = Math.round((run.end - run.t0) / 60);
   const B = 'btn min-h-10 text-sm';
