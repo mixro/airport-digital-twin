@@ -22,7 +22,7 @@ export interface Frame { t: number; dt: number; snap: TwinSnapshot; cam: THREE.P
 /** One system's drawing in the 3D scene. */
 export interface SceneLayer { group: THREE.Object3D; update(f: Frame): void; items?(): Item[]; overlay?: string }
 export type Label = { id: string; text: string; x: number; y: number; z: number; tone: 'plain' | 'warn' | 'crit' | 'sel'; rank: number };
-const LOW_PRIO = new Set(['taxiway', 'terminal', 'pier', 'room', 'runway', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'carpark', 'pond', 'solar', 'gsepark', 'stand', 'remotestand', 'cargostand', 'tower', 'security', 'kiosks', 'passport', 'customs', 'bagsorter', 'bagstore']);
+const LOW_PRIO = new Set(['taxiway', 'firezone', 'fuelfarm', 'hydrantpipe', 'firecrew', 'drainsump', 'terminal', 'pier', 'room', 'runway', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'carpark', 'pond', 'solar', 'gsepark', 'stand', 'remotestand', 'cargostand', 'tower', 'security', 'kiosks', 'passport', 'customs', 'bagsorter', 'bagstore']);
 const NAMED = new Set(['terminal', 'pier', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'tower', 'carpark', 'pond', 'solar', 'gsepark', 'fueltank']);
 const amps2light = (a: number) => { if (a < 2.4) return 0; const S = STEP_AMPS, L = [0, 0.02, 0.05, 0.12, 0.4, 1]; for (let i = 5; i > 0; i--) if (a >= S[i]! - 0.1) return L[i]!; return 0.01; };
 

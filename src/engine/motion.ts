@@ -178,6 +178,35 @@ function vehicle(from: string, to: string): Path {
   return B.done();
 }
 
+// Rescue vehicles drive from the fire station over the runway and the taxiways. All ways meet at a hub north of the runway.
+const HUB: XZ = [0, -72];
+export const HALL_X = { A: -150, B: 150 } as const;
+/** Way from the hub to a place, and the last stop for vehicle number i. */
+function rescueWay(to: string, i: number): XZ[] {
+  const side = i % 2 ? 1 : -1, back = Math.floor(i / 2);
+  if (to === 'ST') return [[0, -176], [-27 + i * 18, -188], [-27 + i * 18, -203]];
+  if (to === 'STBY') return [[(i - 1.5) * 260, -72]];
+  if (to.startsWith('R:')) { const x = Number(to.slice(2)), d = Math.sign(x) || 1; return [[d * 30, -20], [x - d * (34 + back * 16), side * 13]]; }
+  if (to === 'FUEL') return [[0, 180], [0, 280], [-920, 280], [-920 + side * 9, 440 - back * 16]];
+  if (to === 'HALL') return [[0, 180], [0, 280], [0, 560], [side * (12 + back * 14), 582]];
+  if (to === 'PA' || to === 'PB') { const x = HALL_X[to[1] as 'A']; return [[0, 180], [0, 280], [x, 282], [x + side * 8, 316 - back * 15]]; }
+  const S = STAND.get(to)!, k = S.size === 'E' ? 78 : 48, [hx, hz] = S.heading;
+  if (S.lane === 'B') return [[0, 180], [0, 280], [S.nose[0] - 50, 280], [S.nose[0] - 30 + i * 14, 300]];
+  const lx = { W: -265, C: 0, E: 265 }[S.lane], tail: XZ = [S.nose[0] - hx * (k + 6 + back * 9), S.nose[1] + side * 9 + hz];
+  return [[0, 180], [0, 280], [lx, 280], [lx, S.nose[1] + side * 9], tail];
+}
+function rescuePath(i: number, from: string, to: string, fast: boolean): Path {
+  const south = (p: string) => !['ST', 'STBY'].includes(p) && !p.startsWith('R:'), a = rescueWay(from, i).reverse(), b = rescueWay(to, i), B = new Builder(), v = fast ? 31 : 27;
+  const pts: { x: number; z: number; n?: string }[] = a.map(([x, z]) => ({ x, z }));
+  // The crew stops here and looks before it crosses the runway.
+  if (south(from) && !south(to)) pts.push({ x: 0, z: 97, n: 'hold' }, { x: 0, z: -70, n: 'over' });
+  else if (south(to) && !south(from)) pts.push({ x: HUB[0], z: HUB[1], n: 'hold' }, { x: 0, z: 70, n: 'over' });
+  else if (!south(from)) pts.push({ x: HUB[0], z: HUB[1], n: to.startsWith('R:') ? 'hold' : 'over' });
+  pts.push(...b.map(([x, z]) => ({ x, z })));
+  B.to(pts[0]!.x, 0, pts[0]!.z, 8, 2.2, 1.7); B.line(pts.slice(1), v, 9, 24, 2.2, 1.7);
+  return B.done();
+}
+
 const cache = new Map<string, Path>();
 /** Systems of later phases can add their own path kinds. */
 export const PATH_KINDS: Record<string, (a: string[]) => Path> = {
@@ -186,6 +215,7 @@ export const PATH_KINDS: Record<string, (a: string[]) => Path> = {
   D: ([stand, route, rw, type]) => departure(stand!, route!.split(','), rw as Runway, type!),
   G: ([rw, s]) => goaround(rw as Runway, Number(s)),
   V: ([a, b]) => vehicle(a!, b!),
+  F: ([i, a, b, fast]) => rescuePath(Number(i), a!, b!, fast === '1'),
 };
 export function getPath(spec: string): Path {
   let p = cache.get(spec);

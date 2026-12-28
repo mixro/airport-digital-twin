@@ -16,6 +16,7 @@ export const VIEWPOINTS: Record<string, Partial<CamState>> = {
   baggage: { view: 'inside', level: 'B1', tx: 50, ty: -6, tz: 640, dist: 130, yaw: 0.3, pitch: 0.85 },
   energy: { view: 'overview', tx: 285, ty: 0, tz: 660, dist: 170, yaw: 0.5, pitch: 0.5 },
   fuel: { view: 'overview', tx: -930, ty: 0, tz: 480, dist: 190, yaw: 0.5, pitch: 0.4 },
+  pond: { view: 'overview', tx: -1290, ty: 0, tz: 480, dist: 330, yaw: 0.7, pitch: 0.42 },
   fire: { view: 'overview', tx: 0, ty: 0, tz: -215, dist: 170, yaw: 0.4, pitch: 0.4 },
 };
 const ORBIT: View[] = ['overview', 'follow', 'inside', 'xray', 'under'];

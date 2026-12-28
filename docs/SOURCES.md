@@ -17,3 +17,7 @@
 | Landing categories | Category I: 200 ft and 550 m. Category II: 100 ft and 300 m. A monitor switches a wrong signal off | [SKYbrary, ILS](https://skybrary.aero/articles/instrument-landing-system-ils) | 2026-12-28 |
 | Current steps of a lighting regulator | 2.8, 3.4, 4.1, 5.2 and 6.6 A | [FAA AC 150/5345-10H](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150_5345-10H.pdf) | 2026-12-28 |
 | Light output of each step, loads of the boards, generator size, battery time | Teaching values chosen for this airport | No single source | – |
+| Response time of the rescue service | Goal 2 minutes, limit 3 minutes, in good visibility | [EASA, Response time](https://www.easa.europa.eu/en/print/pdf/node/144541) | 2026-12-28 |
+| Settling of jet fuel | One hour for each foot of depth is common; the model uses 3 hours | [National Academies, airport fuel systems](https://www.nap.edu/read/22141/chapter/6) | 2026-12-28 |
+| Sprinkler | A red glass bulb breaks at 68 °C | [Wikipedia, Fire sprinkler](https://en.wikipedia.org/wiki/ESFR) | 2026-12-28 |
+| Fuel pressure, pump flow, leak size, foam flow, fire growth, time limit for a proof (75 s) | Teaching values chosen for this airport | No single source | – |

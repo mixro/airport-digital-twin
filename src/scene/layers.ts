@@ -3,7 +3,8 @@ import { equipmentLayer } from './equipment';
 import { trafficLayer } from './traffic';
 import { peopleLayer } from './people';
 import { powerLayer } from './power';
+import { hydrantLayer, safetyLayer } from './safety';
 import { navLayer } from './navaids';
 
 /** Every system adds its own drawing here. */
-export const LAYERS: (() => SceneLayer)[] = [equipmentLayer, trafficLayer, peopleLayer, powerLayer, navLayer];
+export const LAYERS: (() => SceneLayer)[] = [equipmentLayer, trafficLayer, peopleLayer, powerLayer, navLayer, safetyLayer, hydrantLayer];

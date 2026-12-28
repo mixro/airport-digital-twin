@@ -37,7 +37,7 @@ export const TASKS: Record<TaskKey, Def> = {
   toilet: { deps: ['deboard'], dur: (f) => by(f, [6, 7, 14, 6]), need: () => [{ k: 'water', spot: 'toilet' }], reason: 'handling' },
   clean: { deps: ['deboard'], dur: (f) => by(f, [6, 10, 22, 4]), need: () => [{ k: 'cleaning', spot: 'cleaning' }], reason: 'handling' },
   cater: { deps: ['deboard'], dur: (f) => by(f, [5, 10, 22, 3]), need: (f) => (size(f) === 2 ? [{ k: 'catering', spot: 'catering' }, { k: 'catering', spot: 'catering2' }] : [{ k: 'catering', spot: 'catering' }]), reason: 'handling', before: (f) => f.std - 100 * 60 },
-  fuel: { deps: ['deboard'], dur: (f) => 240 + (f.fuel / (size(f) >= 2 ? 1900 : 1050)) * 60, need: (f) => [{ k: contact(f) ? 'dispenser' : 'refueller', spot: 'fuel' }], reason: 'fuel', before: (f) => f.std - 100 * 60 },
+  fuel: { deps: ['deboard'], dur: (f) => 240 + (f.fuel / (size(f) >= 2 ? 1900 : 1050)) * 60, need: (f) => [{ k: contact(f) && !f.truck ? 'dispenser' : 'refueller', spot: 'fuel' }], reason: 'fuel', before: (f) => f.std - 100 * 60 },
   load: { deps: ['unload'], dur: (f) => by(f, [9, 14, 27, 40]), need: (f) => (f.night ? loaders(f) : []), reason: 'bags', before: (f) => f.std - by(f, [35, 45, 70, 90]) },
   board: { deps: ['clean', 'cater', 'fuel'], dur: (f) => (f.cargo ? 60 : 90 + (f.paxOut / (size(f) === 2 ? 17 : 11)) * 60), need: buses, reason: 'pax', before: (f) => f.std - by(f, [30, 38, 52, 20]) },
   doors: { deps: ['board', 'load', 'toilet', 'gpu'], dur: () => 90, reason: 'handling', before: (f) => f.std - 540 },

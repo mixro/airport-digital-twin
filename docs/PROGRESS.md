@@ -11,6 +11,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 3. Traffic, stands and turnaround | Finished: 126 aircraft visits a day, separation, runway changes, go-arounds, taxi routes with one aircraft on each segment, stand planning, turnaround with 14 tasks and a critical path, 111 vehicles, 16 A-CDM milestones, aircraft, vehicles and bridges in 3D, pages Flights, Runway and traffic, Stands, lesson player and two lessons |
 | 4. Passengers and baggage | Finished: every passenger with show-up time, queues, staff pools, security, passport control, shops, boarding and missed flights; every bag with its own way through 14 belts, two sorters, early store, make-up and carousels; safe order for jams; matching of bags and passengers; screens with a database link that can fail; people, bags and belts in 3D; two pages and two lessons |
 | 5. Power and airfield | Finished: 33 kV grid, 11 kV open ring, 400 V boards, protection with fault indicators, automatic change-over, three generators, three UPS with batteries, load steps, solar field; 19 light circuits; landing category from signals, lights, sensors, radar and batteries; pages Electrical, Airfield lighting, Navigation and weather; dark buildings, cables, exhaust and landing beams in 3D; three lessons |
+| 6. Fuel, fire and rescue | Finished: road tankers, three tanks, pumps, filters and an underground ring with valves; fuel account, tightness test, leak, spill and emergency stop; storm drains, oil separator, pond and flooded taxiway; nine fire zones with an eleven-step plan of command and proof; rescue vehicles, drills, aircraft fire and fire category; three pages, 3D drawing of fire, smoke, foam and water, and three lessons |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -55,7 +56,18 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - Every system can report its electrical load with `ctx.use`. Loads without a model use `BASE_KW` in `src/seed/power.ts` until phase 7.
 - `src/scene/flood.ts` holds the light level of each building zone. A dead board makes its zone dark.
 
+- Fuel is counted in litres. `fuelBalance` proves that every litre is in a tank, a truck, an aircraft or on the ground.
+- A fire zone empties by itself. The other zones keep working. If nobody resets a checked zone, the duty officer does it after 10 minutes.
+- An incident sends vehicles only after the crew time of about 30 seconds. The response time counts from the call.
+
 ## Open work and known limits
+
+- A fuel tank rests 3 hours. A common rule is one hour for each foot of depth, which is much longer. The short time is a teaching choice.
+- Fuel trucks fill up at their parking place, not at the fuel farm.
+- Rescue vehicles slow down for aircraft that taxi. They do not plan a way around a parked or stopped vehicle.
+- The aircraft fire is a separate training aircraft on the runway. It is not one of the flights, and people on board are not modelled.
+- Fire is one heat value for each zone. Smoke does not move between zones, because the fire doors are assumed to hold.
+- Only one part of taxiway B can flood.
 
 - The grid must be stable for 90 seconds before the return. Real airports often wait 10 to 30 minutes. The short time is a teaching choice.
 - The network model calculates power, not voltage drop or real fault current. All supplies in the model are in phase after a short check.
@@ -70,7 +82,6 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - At the noon peak all 60 security officers work and people still wait up to 16 minutes. This is intended, so students can improve the plan.
 
 - Aircraft fly 12 NM final approaches and the first 9 NM of the climb. Holding aircraft are not drawn in 3D.
-- Fuelling has a fixed duration for now. Phase 6 connects it to the real fuel flow.
 - Vehicles queue behind each other. Their routes never cross a taxi lane, so they do not have to wait for aircraft.
 
 - Pages of later phases show a note with their phase number.

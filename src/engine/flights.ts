@@ -35,6 +35,7 @@ export interface Flight extends Plan {
   lateEv?: number; // event that made it late
   via?: string;
   emergency?: boolean;
+  truck?: boolean | undefined; // the hydrant does not work: a fuel truck serves this flight
 }
 export interface DoneFlight { id: string; arrNo: string; depNo: string; airline: string; type: string; stand: string; sta: number; aibt?: number; std: number; aobt?: number; paxIn: number; paxOut: number; end: 'departed' | 'diverted' | 'cancelled'; reasons: Partial<Record<Reason, number>> }
 

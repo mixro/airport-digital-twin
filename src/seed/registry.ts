@@ -8,8 +8,12 @@ import { paxPack } from './passengers';
 import { navPack } from './navaids';
 import { bagPack } from './baggage';
 import { powerPack } from './power';
+import { fuelPack } from './fuel';
+import { waterPack } from './water';
+import { firePack } from './fire';
+import { rescuePack } from './rescue';
 
-export const PACKS: Pack[] = [corePack, powerPack, structuresPack, trafficPack, paxPack, bagPack, navPack];
+export const PACKS: Pack[] = [corePack, powerPack, structuresPack, trafficPack, paxPack, bagPack, navPack, fuelPack, waterPack, firePack, rescuePack];
 
 function unique<T>(what: string, list: T[], key: (x: T) => string): Map<string, T> {
   const m = new Map<string, T>();

@@ -32,6 +32,8 @@ export function Overview() {
         <Tile label={t('point.inside')} value={fmt(val('BHS-1.inside'), 0)} tone={left > 50 ? 'warn' : 'ok'} sub={`${t('point.leftbags')}: ${fmt(left, 0)}`} />
         <Tile label={t('ov.weather')} value={wx ? t(`wx.${wx.preset}`) : '–'} sub={wx && `${fmt(wx.temp, 0)} °C, ${fmt(wx.windDir, 0)}° ${fmt(wx.windKt, 0)} kt. ${t('nv.cat')}: ${t(`cat.${['none', 'one', 'two'][cat]}`)}`} />
         <Tile label={t('el.source')} value={src ? <Status tone={src.tone}>{t(`el.src.${src.key}`)}</Status> : '–'} sub={dead ? t('el.deadBoards', { n: dead }) : t('el.allOn')} />
+        <Tile label={t('ov.fire')} value={fmt(val('CREW-1.category'), 0)} tone={val('CREW-1.category') < 9 ? 'warn' : 'ok'} sub={`${t('fi.alarmZones')}: ${alarms.filter((a) => a.code === 'FI_FIRE').length}`} />
+        <Tile label={t('ov.fuel')} value={`${fmt(val('FUEL-1.stock'), 0)} m³`} tone={val('FUEL-1.bar') < 6 ? 'crit' : 'ok'} sub={`${fmt(val('FUEL-1.bar'), 1)} bar`} />
         <Tile label={t('ov.alarms')} value={String(alarms.length)} tone={alarms.length ? 'warn' : 'ok'} />
       </div>
       <div className="grid gap-3 xl:grid-cols-2">

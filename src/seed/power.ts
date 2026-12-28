@@ -98,5 +98,5 @@ export const powerPack: Pack = {
 /** Load of the building that has no model of its own, in kW: light, air, water and small machines. */
 export const BASE_KW: Record<string, (c: { hour: number; temp: number; people: number; dark: number }) => number> = {
   'LV-T-E': (c) => 330 + c.dark * 60, 'LV-T-N': (c) => 520 + c.people * 0.11 + c.dark * 120, 'LV-PA-E': () => 70, 'LV-PB-E': () => 70, 'LV-PA-N': (c) => 120 + c.dark * 80, 'LV-PB-N': (c) => 120 + c.dark * 80,
-  'LV-BH': () => 50, 'LV-AF': () => 45, 'LV-TW': () => 85, 'LV-FU': () => 110, 'LV-CG': (c) => 210 + (c.hour > 6 && c.hour < 22 ? 90 : 0), 'LV-EC-E': () => 380, 'LV-EC-N': (c) => 260 + Math.min(1, Math.max(0, (c.temp - 16) / 18)) * 2100 + c.people * 0.09,
+  'LV-BH': () => 50, 'LV-AF': () => 45, 'LV-TW': () => 85, 'LV-FU': () => 24, 'LV-CG': (c) => 210 + (c.hour > 6 && c.hour < 22 ? 90 : 0), 'LV-EC-E': () => 380, 'LV-EC-N': (c) => 260 + Math.min(1, Math.max(0, (c.temp - 16) / 18)) * 2100 + c.people * 0.09,
 };

@@ -6,6 +6,7 @@ import { TYPES } from '@/seed/fleet';
 import { STAND } from '@/seed/site';
 import { GROUP, GROUPS, laneId, STAFF, type GroupDef, type GroupId, type Pool } from '@/seed/passengers';
 import { GATES, PROGRESS } from './stands';
+import { evacuated } from './fire';
 import { flEvent, type TrafficState } from './traffic';
 import { bagMissed, bagsAboard, bagsOnBelt, collectorEvent, dropBags, landBags, takeBags, type BagState } from './baggage';
 
@@ -106,6 +107,24 @@ function go(ctx: Ctx, p: Party, to: string, nx: string, extra = 0) {
   p.t1 = ctx.t + walk(p.a, p.b).len / p.v + extra;
 }
 const gateSpot = (st: string, p: Party) => `G${st}.${p.i % 97}`;
+const gateShut = (ctx: Ctx, stand: string) => evacuated(ctx, 'pier', STAND.get(stand)!.pier) !== undefined;
+const HALL: Record<string, 'departures' | 'arrivals'> = { CK: 'departures', KSK: 'departures', SEC: 'departures', PPD: 'departures', TRF: 'departures', PPA: 'arrivals', CUS: 'arrivals' };
+const hallOf = (id: string) => HALL[id.slice(0, 3).replace('-', '')];
+const west = (p: Party) => placePos(p.b)[0] < 0;
+/** Fire alarm: people leave the fire zone on foot. Before security they go outside, after security they go to the next fire zone. */
+function evacuate(ctx: Ctx, s: PaxState, tr: TrafficState) {
+  const dep = evacuated(ctx, 'departures') !== undefined, arr = evacuated(ctx, 'arrivals') !== undefined, A = evacuated(ctx, 'pier', 'A') !== undefined, B = evacuated(ctx, 'pier', 'B') !== undefined;
+  if (!dep && !arr && !A && !B) return;
+  for (const k in s.p) {
+    const p = s.p[k]!, f = tr.flights[p.f], g = p.s === 'walk' ? p.nx! : (p.g ?? serving(s, p));
+    if ((A || B) && f && (p.s === 'gate' || p.nx === 'gate') && p.gs && gateShut(ctx, p.gs)) { go(ctx, p, `M${west(p) ? 'W' : 'E'}.${p.i % 97}`, 'dwell'); continue; }
+    const hall = g ? hallOf(g) : undefined;
+    if (dep && hall === 'departures') { unqueue(s, p); if (g!.startsWith('TRF')) go(ctx, p, `G${west(p) ? 'A1' : 'B1'}.${p.i % 97}`, 'backT'); else if (g!.startsWith('PPD')) go(ctx, p, `G${west(p) ? 'A1' : 'B1'}.${p.i % 97}`, 'backD'); else { if (p.b[0] === 'S') p.b = `Q${west(p) ? 'W' : 'E'}.0`; go(ctx, p, `K${p.i % 4}.${p.i % 97}`, 'outside'); } }
+    else if (arr && hall === 'arrivals' && g!.startsWith('PPA')) { unqueue(s, p); go(ctx, p, `G${west(p) ? 'R1' : 'R6'}.${p.i % 97}`, 'backP'); }
+    else if (arr && (hall === 'arrivals' || p.s === 'reclaim' || p.nx === 'reclaim')) { unqueue(s, p); go(ctx, p, `X${west(p) ? 'W' : 'E'}`, 'backR'); }
+  }
+}
+const serving = (s: PaxState, p: Party): string | undefined => { if (p.s !== 'serve') return undefined; for (const d of GROUPS) if (s.g[d.id].sv.some((v) => v.p === p.i)) return d.id; return undefined; };
 /** The person is through all checks: shops, lounge or directly to the gate. */
 function airside(ctx: Ctx, s: PaxState, f: Flight | undefined, p: Party) {
   if (!f) { leave(ctx, p); return; }
@@ -113,7 +132,10 @@ function airside(ctx: Ctx, s: PaxState, f: Flight | undefined, p: Party) {
   if (time - ctx.t > 900) { const w = placePos(p.b)[0] < 0 ? 'W' : 'E'; go(ctx, p, has(p, F.biz) && p.i % 3 ? `L.${p.i % 97}` : `M${w}.${p.i % 97}`, 'dwell'); }
   else toGate(ctx, s, f, p);
 }
-function toGate(ctx: Ctx, s: PaxState, f: Flight, p: Party) { p.gs = s.fids[f.id]?.g ?? f.stand; go(ctx, p, gateSpot(p.gs, p), 'gate'); }
+function toGate(ctx: Ctx, s: PaxState, f: Flight, p: Party) {
+  p.gs = s.fids[f.id]?.g ?? f.stand;
+  if (gateShut(ctx, p.gs)) { p.s = 'dwell'; p.a = p.b; p.nx = undefined; p.t0 = ctx.t; p.t1 = ctx.t + 60; return; } // fire alarm in the pier: wait in the shops
+  go(ctx, p, gateSpot(p.gs, p), 'gate'); }
 /** The person goes back to the city. */
 function leave(ctx: Ctx, p: Party) {
   p.m |= F.missed; p.f = '';
@@ -139,10 +161,17 @@ function toSecurity(ctx: Ctx, s: PaxState, p: Party) {
 function next(ctx: Ctx, s: PaxState, tr: TrafficState, p: Party, at: string) {
   const f = p.f ? tr.flights[p.f] : undefined;
   switch (at) {
+    // After a fire alarm people come back when the zone is free again.
+    case 'outside': case 'backD': case 'backT': case 'backP': case 'backR': {
+      if (evacuated(ctx, at === 'outside' || at === 'backT' || at === 'backD' ? 'departures' : 'arrivals') !== undefined) { p.a = p.b; p.t0 = ctx.t; p.t1 = ctx.t + 20 + (p.i % 11); return; }
+      if (at === 'outside') next(ctx, s, tr, p, 'kerb'); else if (at === 'backT') go(ctx, p, `T.${Math.min(140, s.g['TRF-1'].q.length)}`, 'TRF-1'); else if (at === 'backD') go(ctx, p, `q.${Math.min(270, s.g['PPD-1'].q.length)}`, 'PPD-1'); else if (at === 'backP') go(ctx, p, `i.${Math.min(700, s.g['PPA-1'].q.length)}`, 'PPA-1'); else next(ctx, s, tr, p, 'PPA-1.done');
+      return;
+    }
     case 'kerb': {
       if (!f || GONE.includes(f.st)) { missed(ctx, s, p, f, 'cancelled'); return; }
       const k = island(s, f);
-      if (has(p, F.kiosk)) go(ctx, p, `k${(k * 3 + (p.i % 3)) % 12}`, 'KSK-1');
+      if (p.bl) toSecurity(ctx, s, p); // the bags are already checked in
+      else if (has(p, F.kiosk)) go(ctx, p, `k${(k * 3 + (p.i % 3)) % 12}`, 'KSK-1');
       else if (p.bg || !has(p, F.online)) go(ctx, p, `c${k}.${Math.min(170, s.g[`CK-${k + 1}` as GroupId].q.length)}`, `CK-${k + 1}`);
       else toSecurity(ctx, s, p);
       return;
@@ -174,7 +203,7 @@ function next(ctx: Ctx, s: PaxState, tr: TrafficState, p: Party, at: string) {
     }
   }
 }
-function unqueue(s: PaxState, p: Party) { if (p.g) { const G = s.g[p.g], i = G.q.indexOf(p.i); if (i >= 0) G.q.splice(i, 1); for (const v of G.sv) if (v.p === p.i) v.p = 0; } }
+function unqueue(s: PaxState, p: Party) { const at = p.g ?? serving(s, p); if (at) p.g = at as GroupId; if (p.g) { const G = s.g[p.g], i = G.q.indexOf(p.i); if (i >= 0) G.q.splice(i, 1); for (const v of G.sv) if (v.p === p.i) v.p = 0; } }
 /** A passenger did not reach the flight. The bags must come out of the hold. */
 function missed(ctx: Ctx, s: PaxState, p: Party, f: Flight | undefined, why: string) {
   const A = s.acc[p.f];
@@ -208,7 +237,7 @@ const RATE: Record<string, number> = { CK: 1 / 58, SEC: 1 / 21.5, TRF: 1 / 21.5,
 const TAIL: Record<string, number> = { SEC: 70, TRF: 60 };
 
 function groupStep(ctx: Ctx, s: PaxState, tr: TrafficState, d: GroupDef) {
-  const G = s.g[d.id], t = ctx.t, k = d.id.slice(0, 3).replace('-', ''), power = ctx.powered(d.id), fn = serve[k === 'CK' ? 'CK' : k]!;
+  const G = s.g[d.id], t = ctx.t, k = d.id.slice(0, 3).replace('-', ''), power = ctx.powered(d.id) && evacuated(ctx, hallOf(d.id)!) === undefined, fn = serve[k === 'CK' ? 'CK' : k]!;
   const auto = d.auto && d.desks ? s.egates[d.id as 'PPD-1'] && !ctx.fault(d.id, 'egates_down') : true;
   // Positions that can work
   let active = 0, busy = 0, good = 0;
@@ -358,12 +387,12 @@ export const pax: Module<PaxState> = {
       }
       if (s.n > 1 && !s.seen.length) s.seen.push('start');
     }
-    if (t % 5 === 0) arrivals(ctx, s, tr);
+    if (t % 5 === 0) { evacuate(ctx, s, tr); arrivals(ctx, s, tr); }
     // Everyone whose walk or stay ends now
     for (const k in s.p) {
       const p = s.p[k]!;
       if (t < p.t1) continue;
-      if (p.s === 'home') { p.t0 = t; next(ctx, s, tr, p, 'kerb'); }
+      if (p.s === 'home') { if (evacuated(ctx, 'departures') !== undefined) { p.t1 = t + 30; continue; } p.t0 = t; next(ctx, s, tr, p, 'kerb'); }
       else if (p.s === 'walk') {
         if (p.nx === 'turn') { leave(ctx, p); continue; }
         if (p.nx === 'regate') { const f = tr.flights[p.f]; if (f) { p.gs = f.stand; go(ctx, p, gateSpot(f.stand, p), 'gate'); } else leave(ctx, p); continue; }

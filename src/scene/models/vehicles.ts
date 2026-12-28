@@ -30,3 +30,15 @@ export const VEHICLE_MODELS: Record<string, () => VehicleModel> = {
   refueller: () => { const s = truck(10.4, 2.5, W, 6.6); s.tank(-4.9, 1.95, 0, 1.15, 7.4, Y); s.box(-4.9, 0.85, 0, 7.2, 0.3, 2.2, D); s.wheel(-5.4, 0.48, 1.05, 0.48, 0.32); s.wheel(-5.4, 0.48, -1.05, 0.48, 0.32); return { geo: s.build(), front: 1.3, wb: 6.6, size: [10.8, 3.1, 2.6] }; },
 };
 export const cartModel = () => { const s = new Shape(); s.box(-1.5, 0.42, 0, 2.7, 0.14, 1.55, G); s.box(-0.05, 0.42, 0, 0.6, 0.06, 0.08, D); for (const x of [-0.2, -2.8]) s.box(x, 0.5, 0, 0.06, 1.35, 1.5, '#9aa5aa'); s.box(-1.5, 1.85, 0, 2.75, 0.07, 1.6, W); for (const [x, z, c] of [[-0.8, 0.3, '#5b4a3e'], [-1.5, -0.3, '#2f4d63'], [-2.2, 0.25, '#7a2f38'], [-1.1, -0.35, '#30353a'], [-1.9, 0.1, '#4b5a3c']] as const) s.box(x, 0.56, z, 0.62, 0.72, 0.62, c); wheels(s, [-0.5, -2.5], 1.55, 0.24); return s.build(); };
+
+export interface RescueModel extends VehicleModel { beacon: [number, number, number] }
+const RED = '#c4322a', LIME = '#dfe34a';
+/** Foam tender and command vehicle of the airport fire service. */
+export const RESCUE_MODELS = {
+  tender: (): RescueModel => {
+    const s = new Shape(); s.box(-4, 0.75, 0, 11.4, 0.4, 2.6, D); s.box(0.55, 0.8, 0, 2.5, 1.15, 3, RED); s.box(0.6, 1.95, 0, 2.3, 1.15, 2.9, GL); s.box(0.45, 3.1, 0, 2.3, 0.14, 2.94, RED); s.box(-5.1, 1.15, 0, 8.7, 2.1, 3, RED); s.box(-5.1, 1.75, 0, 8.72, 0.36, 3.04, LIME); s.box(0.55, 1.35, 0, 2.52, 0.3, 3.04, LIME);
+    for (const x of [-2.2, -4.6, -7]) for (const z of [1, -1]) s.box(x, 1.3, z * 1.5, 1.8, 1.5, 0.04, '#a9b2b6'); s.box(-5.4, 3.25, 0, 6.8, 0.18, 2.4, D); s.box(-0.9, 3.25, 0, 0.7, 0.45, 0.7, D); s.box(0.5, 3.55, 0, 2.4, 0.16, 0.2, '#d8dcdd'); s.box(1.95, 0.75, 0, 0.35, 0.5, 2.9, '#e9eced'); s.box(2.2, 1.15, 0, 0.9, 0.14, 0.16, '#d8dcdd'); wheels(s, [0.1, -4.8, -6.5], 3, 0.68);
+    return { geo: s.build(), front: 2.2, wb: 5.6, size: [12, 3.8, 3.1], beacon: [0.9, 3.42, 1.1] };
+  },
+  command: (): RescueModel => { const s = new Shape(); s.box(-1.4, 0.5, 0, 5.4, 0.9, 2, RED); s.box(-1.5, 1.4, 0, 3.7, 0.7, 1.86, GL); s.box(-1.5, 2.1, 0, 3.6, 0.1, 1.86, RED); s.box(-1.4, 0.8, 0, 5.42, 0.22, 2.03, LIME); wheels(s, [0.2, -3], 2, 0.42); return { geo: s.build(), front: 1.3, wb: 3.2, size: [5.6, 2.4, 2.1], beacon: [-0.6, 2.35, 0.7] }; },
+};

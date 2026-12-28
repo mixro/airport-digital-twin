@@ -4,3 +4,6 @@ import './pax';
 import './baggage';
 import './power';
 import './airfield';
+import './fuel';
+import './fire';
+import './rescue';

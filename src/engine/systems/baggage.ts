@@ -1,3 +1,4 @@
+import { evacuated } from './fire';
 import type { Command, CommandResult } from '../types';
 import type { Ctx, Module } from '../context';
 import type { Flight } from '../flights';
@@ -30,6 +31,7 @@ export interface BagState {
   c: { made: number; flown: number; left: number; off: number; claimed: number; noread: number; read: number; jams: number };
   left24: number[]; time: number; rate: number[];
   fl: Record<string, { sys: number; cart: number[]; hold: number; loaded: number; left: number; cr: number; gone?: boolean }>;
+  fire?: number | undefined; // event of a fire alarm in the baggage hall
   bad: number; // bags that flew without their owner: must stay 0
 }
 const B = (ctx: Ctx) => ctx.mod<BagState>('baggage');
@@ -133,9 +135,9 @@ function zoneStep(ctx: Ctx, s: BagState, tr: TrafficState, d: ZoneDef, i: number
   if (ctx.fault(d.id, 'bag_jam') && !z.jam) jam(ctx, s, d.id, undefined, ctx.faultEvent(d.id, 'bag_jam'));
   if (z.jam && z.crew && t >= z.crew && !z.stop) clearJam(ctx, s, d.id);
   if (z.clr && t >= z.clr) { z.clr = undefined; clearJam(ctx, s, d.id); }
-  const want = power && !trip && !z.jam && !z.stop && !z.es && !z.iso;
+  const want = power && !trip && !z.jam && !z.stop && !z.es && !z.iso && s.fire === undefined;
   if (!want) {
-    if (z.on) { z.on = false; if (!z.jam) z.ev = ctx.emit('bg_stop', d.id, { reason: !power ? 'nopower' : trip ? 'motor' : 'person' }, { cause: !power ? ctx.supplyEvent(d.id) : trip ? ctx.faultEvent(d.id) : ctx.cause ?? z.ev }); }
+    if (z.on) { z.on = false; if (!z.jam) z.ev = ctx.emit('bg_stop', d.id, { reason: !power ? 'nopower' : s.fire !== undefined ? 'evacuation' : trip ? 'motor' : 'person' }, { cause: s.fire !== undefined ? s.fire : !power ? ctx.supplyEvent(d.id) : trip ? ctx.faultEvent(d.id) : ctx.cause ?? z.ev }); }
     z.up = t + 3 + i; // belts start one after the other, so the supply is not overloaded
   } else if (!z.on && t >= z.up) { z.on = true; z.ev = ctx.emit('bg_start', d.id, undefined, { cause: z.ev }); }
   z.held = false; if (t % 5 === 0) ctx.use(d.id, z.on ? (ctx.asset(d.id).kw ?? 5) * (0.35 + 0.4 * Math.min(1, z.n.length / d.cap)) : 0.1);
@@ -196,7 +198,7 @@ export const baggage: Module<BagState> = {
     return { n: 1, b: {}, z: Object.fromEntries(ZONES.map((d) => [d.id, { n: [], c: 0, last: 0, up: ctx.t, on: true }])), mu: {}, car: {}, carB: [0, 0, 0, 0, 0], tow: [], div: 0, c: { made: 0, flown: 0, left: 0, off: 0, claimed: 0, noread: 0, read: 0, jams: 0 }, left24: [], time: 420, rate: [], fl: {}, bad: 0 };
   },
   step(ctx, s) {
-    const t = ctx.t, tr = ctx.mod<TrafficState>('traffic');
+    const t = ctx.t, tr = ctx.mod<TrafficState>('traffic'); s.fire = evacuated(ctx, 'bags');
     for (let i = ZONES.length - 1; i >= 0; i--) zoneStep(ctx, s, tr, ZONES[i]!, i);
     if (t % 2 === 0) { loading(ctx, s, tr); unload(ctx, s, tr); }
     if (t % 10 === 0) report(ctx, s, tr);

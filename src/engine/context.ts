@@ -96,6 +96,9 @@ export class Ctx {
     return undefined;
   }
 
+  /** The fault ends by itself, for example a fire that is out. */
+  endFault(asset: string, type: string) { this.state.faults = this.state.faults.filter((f) => !(f.active && f.target === asset && f.type === type)); }
+
   asset(id: string): AssetDef {
     const a = this.reg.assets.get(id);
     if (!a) throw new Error(`Unknown asset ${id}`);

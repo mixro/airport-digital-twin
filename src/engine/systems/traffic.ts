@@ -212,7 +212,8 @@ function prefill(ctx: Ctx, s: TrafficState) {
 const count = (s: TrafficState, st: FlightState[]) => { let n = 0; for (const f of Object.values(s.flights)) if (st.includes(f.st)) n++; return n; };
 export function runwayBlocked(ctx: Ctx, s: TrafficState): string | undefined {
   for (const k of ['rwy_debris', 'rwy_disabled', 'rwy_incursion', 'rwy_birds']) if (ctx.fault('RWY-1', k)) return k;
-  return s.rwy.closed ? 'closed' : undefined;
+  const r = ctx.state.mods.rescue as { rwy?: string | undefined } | undefined;
+  return r?.rwy ?? (s.rwy.closed ? 'closed' : undefined);
 }
 /** Landing category of the runway in use: the navigation model checks signals, lights, sensors and power. */
 const category = (ctx: Ctx, s: TrafficState): number => ctx.mod<NavState>('navaids').cat[s.rwy.use];
@@ -225,7 +226,7 @@ export function minima(cat: number): { rvr: number; dh: number } { return cat ==
 export function canLand(ctx: Ctx, s: TrafficState): boolean { const w = ctx.mod<WeatherState>('weather'), m = minima(s.cat); return w.vis >= m.rvr && w.ceiling >= m.dh && w.gustKt < 45 && crosswind(w) < (isWet(w) ? 25 : 33); }
 /** Did a person switch the stop bar in front of this aircraft on? */
 function barsHeld(ctx: Ctx, f: Flight): boolean { const man = ctx.mod<AglState>('agl').man; if (!Object.values(man).some(Boolean) || !f.m) return false; const x = poseAt(f.m, ctx.t, 0).x; return ENTRIES.some((e) => man[e.n] && Math.abs(e.x - x) < 60); }
-const RFF = (ctx: Ctx, f: Flight) => { const r = ctx.state.mods.rescue as { cat?: number } | undefined; return !r?.cat || r.cat >= (TYPES[f.type]!.size === 'E' ? 9 : 6) || !!f.emergency; };
+const RFF = (ctx: Ctx, f: Flight) => { const r = ctx.state.mods.rescue as { cat?: number } | undefined; return r?.cat === undefined || r.cat >= (TYPES[f.type]!.size === 'E' ? 9 : 6) || !!f.emergency; };
 
 export const traffic: Module<TrafficState> = {
   id: 'traffic',
