@@ -1,0 +1,27 @@
+import type { Args, AssetDef, SimEvent } from '@/engine/types';
+import { en } from './en';
+
+/** One flat table of texts for each language. To add a language, copy the files in ./en and register the table here. */
+const LANGS: Record<string, Record<string, string>> = { en };
+const table = LANGS.en!;
+
+export function has(key: string) { return key in table; }
+export function t(key: string, data?: Args): string {
+  const s = table[key];
+  if (s === undefined) return key;
+  return data ? s.replace(/\{(\w+)\}/g, (_, k: string) => String(data[k] ?? '')) : s;
+}
+export const assetName = (a: AssetDef | undefined, id = '') => (a ? `${t(`kind.${a.kind}`)} ${a.tag}`.trim() : id);
+
+/** Text of one event. Values that are keys themselves (weather preset, alarm code, command) are translated too. */
+export function eventText(e: SimEvent, nameOf: (id: string) => string): string {
+  const d: Args = { ...e.data };
+  if (typeof d.preset === 'string') d.preset = t(`wx.${d.preset}`);
+  if (typeof d.code === 'string') d.code = t(`alarm.${d.code}`);
+  if (typeof d.cmd === 'string') d.cmd = t(`cmd.${d.cmd}`);
+  if (typeof d.type === 'string' && has(`fault.${d.type}`)) d.type = t(`fault.${d.type}`);
+  if (typeof d.role === 'string') d.role = t(`role.${d.role}`);
+  if (typeof d.reason === 'string') d.reason = has(`refused.${d.reason}`) ? t(`refused.${d.reason}`) : has(`reason.${d.reason}`) ? t(`reason.${d.reason}`) : d.reason;
+  const asset = e.asset ? nameOf(e.asset) : '';
+  return t(`ev.${e.type}`, { asset, ...d }).replace(/\s+([.,])/g, '$1').trim();
+}
