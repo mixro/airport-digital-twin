@@ -11,3 +11,6 @@
 | Wake separation | Distances and departure times | [SKYbrary](https://skybrary.aero/articles/mitigation-wake-turbulence-hazard) | 2026-12-28 |
 | A-CDM | 16 milestones | [EUROCONTROL draft specification](https://www.eurocontrol.int/sites/default/files/2024-07/eurocontrol-draft-specification-acdm-ed1-0.pdf) | 2026-12-28 |
 | Rescue and fire category 9 | 3 vehicles, 24,300 litres of water (Canadian example) | [SKYbrary](https://skybrary.aero/articles/rescue-and-fire-fighting-services) | 2026-12-28 |
+| Security lane | 150 to 230 passengers an hour for each lane (US examples); the model uses about 165 | [Study of airport checkpoints, PMC9169447](https://pmc.ncbi.nlm.nih.gov/articles/PMC9169447/) | 2026-12-28 |
+| Comfort in queues | The method (space, waiting time and seats) follows the IATA level of service idea. The limits in the model are our own round numbers, because the official table is not public | [IATA best practice paper](https://www.iata.org/contentassets/d1d4d535bf1c4ba695f43e9beff8294f/iata-level-of-service-paper-best-practice.pdf) | 2026-12-28 |
+| Service times, staff numbers, belt speeds, walking speeds | Teaching values chosen for this airport | No single source | – |

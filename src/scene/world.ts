@@ -16,12 +16,12 @@ import { Batch, disposeTree } from './batch';
 import { LAYERS } from './layers';
 
 /** A moving object that a person can select, follow and label. */
-export interface Item { id: string; label: string; x: number; y: number; z: number; yaw: number; size: [number, number, number]; tone?: 'ok' | 'warn' | 'crit'; indoor?: Level; minor?: boolean }
-export interface Frame { t: number; dt: number; snap: TwinSnapshot; cam: THREE.PerspectiveCamera; view: View; level: Level; day: number; show: Record<string, boolean>; detail: number; selected: string | null; focus: THREE.Vector3 }
+export interface Item { id: string; label: string; x: number; y: number; z: number; yaw: number; size: [number, number, number]; tone?: 'ok' | 'warn' | 'crit'; indoor?: Level; minor?: boolean; quiet?: boolean }
+export interface Frame { t: number; dt: number; snap: TwinSnapshot; cam: THREE.PerspectiveCamera; view: View; level: Level; day: number; show: Record<string, boolean>; detail: number; selected: string | null; focus: THREE.Vector3; inner: boolean }
 /** One system's drawing in the 3D scene. */
 export interface SceneLayer { group: THREE.Object3D; update(f: Frame): void; items?(): Item[]; overlay?: string }
 export type Label = { id: string; text: string; x: number; y: number; z: number; tone: 'plain' | 'warn' | 'crit' | 'sel'; rank: number };
-const LOW_PRIO = new Set(['taxiway', 'terminal', 'pier', 'room', 'runway', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'carpark', 'pond', 'solar', 'gsepark', 'stand', 'remotestand', 'cargostand', 'tower']);
+const LOW_PRIO = new Set(['taxiway', 'terminal', 'pier', 'room', 'runway', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'carpark', 'pond', 'solar', 'gsepark', 'stand', 'remotestand', 'cargostand', 'tower', 'security', 'kiosks', 'passport', 'customs', 'bagsorter', 'bagstore']);
 const NAMED = new Set(['terminal', 'pier', 'energycentre', 'cargoterminal', 'hangar', 'firestation', 'waterplant', 'aflsub', 'tower', 'carpark', 'pond', 'solar', 'gsepark', 'fueltank']);
 const amps2light = (a: number) => { if (a < 2.4) return 0; const S = STEP_AMPS, L = [0, 0.02, 0.05, 0.12, 0.4, 1]; for (let i = 5; i > 0; i--) if (a >= S[i]! - 0.1) return L[i]!; return 0.01; };
 
@@ -73,7 +73,7 @@ export class World {
     this.rig.follow = sel ? _v.set(sel.x, sel.y, sel.z) : null; if (sel) this.rig.followYaw = sel.yaw;
     this.rig.update(dt, cam);
     const g = this.rig.state, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
-    const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2]), key = `${g.view}/${g.level}/${open}`;
+    const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || ((g.view === 'overview' || g.view === 'follow') && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;
     if (key !== this.modeKey) {
       this.modeKey = key;
       this.build.mode(g.view === 'inside' ? 'open' : g.view === 'xray' || g.view === 'under' || open ? 'xray' : g.view === 'walk' ? 'glass' : 'solid', g.level, g.view === 'tower');
@@ -101,7 +101,7 @@ export class World {
     const light = this.sky.day * 4 + w.cloud * 2 + (w.vis < 2000 ? 1 : 0);
     if (Math.abs(light - this.envAt) > 0.35) { this.envAt = light; const pm = new THREE.PMREMGenerator(gl), es = new THREE.Scene(); const d = new THREE.Mesh(this.sky.dome.geometry, this.sky.dome.material); d.frustumCulled = false; es.add(d); const rt = pm.fromScene(es, 0, 0.1, 200); this.scene.environment = rt.texture; this.env?.dispose(); this.env = rt; pm.dispose(); }
     this.scene.environmentIntensity = 0.35 + 0.25 * this.sky.day;
-    const frame: Frame = { t, dt, snap, cam, view: g.view, level: g.level, day: this.sky.day, show: this.show, detail: this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.6 : 0.3, selected: this.selected, focus: this.rig.focus };
+    const frame: Frame = { t, dt, snap, cam, view: g.view, level: g.level, day: this.sky.day, show: this.show, detail: this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.6 : 0.3, selected: this.selected, focus: this.rig.focus, inner: indoor || open || (g.view === 'walk' && g.wz > 335) };
     for (const l of this.layers) l.update(frame);
     this.drawSelection(sel);
     if (now - this.labelAt > 200) { this.labelAt = now; this.makeLabels(snap, cam); }
@@ -152,7 +152,7 @@ export class World {
       for (const al of snap.alarms) if (al.active && !seen.has(al.asset)) { const a = REGISTRY.assets.get(al.asset); if (!a) continue; seen.add(a.id); const b = this.box(a); add(a.id, '', b[0], a.pos[1] + b[4] + 2, b[2], al.prio === 1 ? 'crit' : 'warn', al.prio); }
     }
     if (this.show.labels) {
-      for (const i of this.items()) { const d = c.distanceTo(_v.set(i.x, i.y, i.z)); if (d < vis && (i.tone === 'crit' || i.tone === 'warn' || (d < (i.minor ? 160 : 3000) && (!i.indoor || g.view !== 'overview')))) add(i.id, i.label, i.x, i.y + i.size[1] + 2, i.z, i.tone === 'crit' || i.tone === 'warn' ? i.tone : 'plain', 10 + d / 400 + (i.minor ? 10 : 0)); }
+      for (const i of this.items()) { const d = c.distanceTo(_v.set(i.x, i.y, i.z)); if (d < vis && (!i.quiet || i.id === this.selected) && (i.tone === 'crit' || i.tone === 'warn' || (d < (i.minor ? 160 : 3000) && (!i.indoor || g.view !== 'overview')))) add(i.id, i.label, i.x, i.y + i.size[1] + 2, i.z, i.tone === 'crit' || i.tone === 'warn' ? i.tone : 'plain', 10 + d / 400 + (i.minor ? 10 : 0)); }
       if (room) { for (const r of ROOMS) if (r.level === g.level) add(r.id, '', (r.x0 + r.x1) / 2, LEVELS[r.level] + 3.5, (r.z0 + r.z1) / 2, 'plain', 12); }
       else for (const a of this.assets) if (NAMED.has(a.kind)) { const b = this.box(a), d = c.distanceTo(_v.set(b[0], b[4], b[2])); if (d < Math.min(vis, 2600) && (a.kind !== 'fueltank' || d < 350)) add(a.id, '', b[0], a.pos[1] + b[4] + 3, b[2], 'plain', 14 + d / 300); }
     }

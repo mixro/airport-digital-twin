@@ -8,6 +8,8 @@ import { depDelay, GONE, type Flight } from '@/engine/flights';
 import { AIRLINE } from '@/seed/fleet';
 import { hm } from '@/engine/time';
 import { useTwin } from '@/twin/store';
+import { FlightPeople } from '../components/pax';
+import { FlightBags } from '../components/baggage';
 import { t } from '@/i18n';
 
 export default function Flights() {
@@ -44,7 +46,7 @@ export default function Flights() {
         </Section>
         <div className="space-y-3">
           <Section id="flight" title={sel ? flightNo(sel) : t('fl.one')} tools={sel && <Link className="btn text-sm" to={`/3d?asset=${sel.id}&view=follow`}>{t('fl.follow3d')}</Link>}>
-            {sel ? <div className="space-y-3"><div className="flex flex-wrap gap-x-3"><FlightState f={sel} /><Waits f={sel} /></div><FlightFacts f={sel} /><FlightActions f={sel} />{sel.tasks && !sel.aobt && <TurnGantt f={sel} />}</div> : <p className="text-sm text-muted">{t('fl.pick')}</p>}
+            {sel ? <div className="space-y-3"><div className="flex flex-wrap gap-x-3"><FlightState f={sel} /><Waits f={sel} /></div><FlightFacts f={sel} /><FlightActions f={sel} />{!sel.cargo && <FlightPeople f={sel} actions />}<FlightBags f={sel} />{sel.tasks && !sel.aobt && <TurnGantt f={sel} />}</div> : <p className="text-sm text-muted">{t('fl.pick')}</p>}
           </Section>
           <Section id="reasons" title={t('fl.reasons')}><DelayReasons /></Section>
         </div>

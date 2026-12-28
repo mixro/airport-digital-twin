@@ -9,6 +9,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 | 1. Foundation | Finished: app shell, phone layout, engine in a worker, clock and speeds, seed files, alarms with causes, control bank, recorder with rewind, language files |
 | 2. The airport in 3D | Finished: true-scale site, terminal with five levels inside, tower, cargo, energy centre, fuel farm, airfield lamps driven by circuit current, day and night, rain, fog and storm, eight camera views, search, viewpoints, map, list view, asset panel with supply path |
 | 3. Traffic, stands and turnaround | Finished: 126 aircraft visits a day, separation, runway changes, go-arounds, taxi routes with one aircraft on each segment, stand planning, turnaround with 14 tasks and a critical path, 111 vehicles, 16 A-CDM milestones, aircraft, vehicles and bridges in 3D, pages Flights, Runway and traffic, Stands, lesson player and two lessons |
+| 4. Passengers and baggage | Finished: every passenger with show-up time, queues, staff pools, security, passport control, shops, boarding and missed flights; every bag with its own way through 14 belts, two sorters, early store, make-up and carousels; safe order for jams; matching of bags and passengers; screens with a database link that can fail; people, bags and belts in 3D; two pages and two lessons |
 
 ## Approved changes to the specification (28 December 2026)
 
@@ -43,10 +44,21 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - Lessons are data in `src/learn/lessons`. `tests/lessons.test.ts` plays every lesson and proves that it can be finished.
 - `window.__twin` gives browser tests and curious students the commands `control`, `send` and `query`.
 
+- `src/engine/walk.ts` holds all places and ways in the terminal. The engine takes walking times from it, and the scene draws people on the same lines.
+- The scene asks the engine for people and belts about once a second (`query` of a module) and calculates positions between two answers.
+- Bags and passengers have balance numbers. The tests prove that nobody and nothing gets lost.
+- A new system page is built from `src/app/components/system.tsx` (Flow, Pick, Selected, TrendBlock).
+
 ## Open work and known limits
 
+- Passengers of remote stands get into a bus at the bus gate. The bus ride is a fixed time.
+- Arriving passengers walk through the pier on the same floor as departing passengers. A real airport separates them.
+- One check-in island serves one group of flights. People who never come to the airport are not modelled as no-shows.
+- Bags outside the belts (carts, aircraft hold) are tracked by state, not by position.
+- At the noon peak all 60 security officers work and people still wait up to 16 minutes. This is intended, so students can improve the plan.
+
 - Aircraft fly 12 NM final approaches and the first 9 NM of the climb. Holding aircraft are not drawn in 3D.
-- Fuel, passengers and bags of a turnaround have a fixed duration for now. Phases 4 and 6 connect them to the real flows.
+- Fuelling has a fixed duration for now. Phase 6 connects it to the real fuel flow.
 - Vehicles queue behind each other. Their routes never cross a taxi lane, so they do not have to wait for aircraft.
 
 - Pages of later phases show a note with their phase number.

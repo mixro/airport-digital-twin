@@ -1,0 +1,4 @@
+// Every system registers its panels for the equipment here, so that all pages and the 3D view show the same.
+import './flight';
+import './pax';
+import './baggage';

@@ -8,7 +8,7 @@ import { t } from '@/i18n';
 const POINTS = [...REGISTRY.points.values()].filter((p) => p.trend);
 
 export function Trends() {
-  const [ids, setIds] = useState<string[]>([POINTS[0]!.id]);
+  const [ids, setIds] = useState<string[]>(() => { const p = new URLSearchParams(location.search).get('p'); return [POINTS.some((x) => x.id === p) ? p! : POINTS[0]!.id]; });
   const [hours, setHours] = useState(0);
   const [find, setFind] = useState('');
   const data = useTrend(ids, hours || undefined);

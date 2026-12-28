@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, CircleCheck, CircleSlash, OctagonAlert, TriangleAlert, Info } from 'lucide-react';
+import { create } from 'zustand';
 import { usePrefs } from '@/twin/prefs';
 import { t, assetName } from '@/i18n';
 import { REGISTRY } from '@/seed/registry';
@@ -14,6 +15,7 @@ export function nameOf(id: string): string {
   const [k, x, n] = id.split('-');
   if (k === 'AC') { const f = (useTwin.getState().snap?.mods.traffic as TrafficState | undefined)?.flights[id]; return f ? (f.aibt ? f.depNo : f.arrNo) : id; }
   if (k === 'VH') return `${t(`veh.${x}`)} ${n}`;
+  if (k === 'PX') return t('pers.title');
   if (k === 'ALARM' || !id.includes('/')) return id;
   const [code, asset] = id.split('/'); // an alarm key
   return `${t(`alarm.${code}`)}, ${nameOf(asset ?? '')}`;
@@ -90,7 +92,10 @@ export function Provenance({ id }: { id: string }) {
   const d = REGISTRY.points.get(id);
   return <span className={`text-xs ${q === 'good' ? 'text-muted' : 'font-semibold text-warn'}`}>{q === 'good' ? '' : '⚠ '}{t(`src.${d?.source ?? 'simulated'}`)}, {t(`q.${q}`)}</span>;
 }
-export function PointList({ ids, onTrace }: { ids: string[]; onTrace?: (id: string) => void }) {
+/** The reading whose way from the sensor to the screen is open. */
+export const useTrace = create<{ id: string | null; open(id: string | null): void }>((set) => ({ id: null, open: (id) => set({ id }) }));
+export function PointList({ ids }: { ids: string[] }) {
+  const trace = useTrace((s) => s.open);
   const points = useTwin((s) => s.snap?.points);
   const level = usePrefs((s) => s.level);
   return (
@@ -100,7 +105,7 @@ export function PointList({ ids, onTrace }: { ids: string[]; onTrace?: (id: stri
           const d = REGISTRY.points.get(id)!;
           return (
             <tr key={id}>
-              <td className="cell">{onTrace ? <button className="text-left text-accent underline underline-offset-2" onClick={() => onTrace(id)}>{t(`point.${d.name}`)}</button> : t(`point.${d.name}`)}</td>
+              <td className="cell"><button className="text-left underline decoration-dotted underline-offset-4 hover:text-accent" title={t('trace.open')} onClick={() => trace(id)}>{t(`point.${d.name}`)}</button></td>
               <td className="cell text-right font-semibold whitespace-nowrap">{pointText(id, points?.[id])}</td>
               <td className="cell"><Provenance id={id} /></td>
             </tr>

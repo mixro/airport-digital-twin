@@ -14,12 +14,14 @@ const Airport3D = lazy(() => import('./pages/Airport3D'));
 const Flights = lazy(() => import('./pages/Flights'));
 const Traffic = lazy(() => import('./pages/Traffic'));
 const Stands = lazy(() => import('./pages/Stands'));
+const Pax = lazy(() => import('./pages/Pax'));
+const Baggage = lazy(() => import('./pages/Baggage'));
 const Learn = lazy(() => import('./pages/Learn'));
 
 function Soon({ id, phase }: { id: string; phase: number }) {
   return <Page id={id}><div className="rounded-lg border border-line bg-panel p-6"><h2 className="font-semibold">{t('soon.title')}</h2><p className="mt-1 text-muted">{t('soon.text', { n: phase })}</p></div></Page>;
 }
-const BUILT: Record<string, React.ReactNode> = { overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin />, airport3d: <Airport3D />, flights: <Flights />, traffic: <Traffic />, stands: <Stands />, learn: <Learn /> };
+const BUILT: Record<string, React.ReactNode> = { overview: <Overview />, alarms: <Alarms />, trends: <Trends />, admin: <Admin />, airport3d: <Airport3D />, flights: <Flights />, traffic: <Traffic />, stands: <Stands />, pax: <Pax />, baggage: <Baggage />, learn: <Learn /> };
 
 export function App() {
   const ready = useTwin((s) => s.snap !== null);

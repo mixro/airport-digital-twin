@@ -6,13 +6,17 @@ const plant: Role[] = ['admin', 'duty', 'engineer', 'student'];
 const teacher: Role[] = ['admin', 'duty', 'student'];
 
 const atc: Role[] = ['admin', 'duty', 'ground', 'student'];
+const terminal: Role[] = ['admin', 'duty', 'terminal', 'student'];
+const belts: Role[] = ['admin', 'duty', 'engineer', 'terminal', 'student'];
 
 /** Who may send which command. The engine checks this for every command. */
 export const PERMISSIONS: Record<string, readonly Role[]> = {
   'alarm.ack': everyone, 'alarm.comment': everyone, 'alarm.shelve': ['admin', 'duty', 'engineer', 'student'],
-  'ctl.mode': plant, 'ctl.out': plant, 'ctl.sp': plant,
+  'ctl.mode': belts, 'ctl.out': belts, 'ctl.sp': plant,
   'rwy.use': atc, 'rwy.close': atc, 'rwy.inspect': atc, 'twy.close': atc, 'stand.close': atc, 'atc.auto': atc,
   'flight.hold': atc, 'flight.push': atc, 'flight.stand': atc, 'flight.route': atc, 'flight.goaround': atc, 'flight.divert': atc, 'flight.cancel': teacher, 'flight.emergency': teacher,
   'vehicle.out': teacher, 'fleet.out': teacher,
+  'pax.sign': terminal, 'pax.egates': terminal, 'pax.call': terminal, 'pax.wait': terminal, 'pax.close': terminal,
+  'bag.stop': belts, 'bag.start': belts, 'bag.estop': everyone, 'bag.reset': belts, 'bag.isolate': belts, 'bag.clear': belts, 'bag.release': belts, 'bag.divert': belts, 'bag.makeup': belts,
   'weather.set': teacher, 'fault.add': teacher, 'fault.clear': plant,
 };

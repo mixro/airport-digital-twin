@@ -21,7 +21,8 @@ export type Query =
   | { q: 'trend'; ids: string[]; from?: number }
   | { q: 'chain'; id: number }
   | { q: 'events'; asset?: string; kind?: string; limit: number }
-  | { q: 'export' };
+  | { q: 'export' }
+  | { q: 'mod'; mod: string; name: string; arg?: string | number };
 export type Control =
   | { op: 'speed'; speed: number }
   | { op: 'step'; seconds: number }

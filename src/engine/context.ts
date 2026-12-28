@@ -23,6 +23,8 @@ export interface Module<S = unknown> {
   commands?: Record<string, (ctx: Ctx, s: S, cmd: Command) => CommandResult | void>;
   /** Small copy for the screens. */
   view?(ctx: Ctx, s: S): unknown;
+  /** Details that a screen asks for, such as one bag or all people. */
+  query?(ctx: Ctx, s: S, name: string, arg?: string | number): unknown;
 }
 
 const MAX_EVENTS = 30_000;

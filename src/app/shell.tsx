@@ -11,6 +11,8 @@ import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
 import { LessonPlayer } from './components/lesson';
 import { WhyDialog } from './components/why';
+import { TraceDialog } from './components/trace';
+import './components/panels';
 
 const SPEEDS = [1, 2, 5, 10, 20, 50, 100];
 let lastSpeed = 1;
@@ -132,6 +134,7 @@ export function Shell({ children }: { children: ReactNode }) {
       )}
       <div aria-live="polite" className="pointer-events-none fixed top-16 right-3 z-40 flex max-w-[90vw] flex-col gap-2">{toasts.map((x) => <div key={x.id} className="rounded border border-line bg-panel px-3 py-2 shadow-lg">{x.bad ? <Status tone="warn">{x.text}</Status> : x.text}</div>)}</div>
       <WhyDialog />
+      <TraceDialog />
     </div>
   );
 }

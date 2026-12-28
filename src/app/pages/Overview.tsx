@@ -15,13 +15,18 @@ export function Overview() {
   const wx = useMod<WeatherState>('weather');
   const alarms = useAlarms().filter((a) => a.active);
   const supply = useTwin((s) => s.snap?.supply);
+  const pts = useTwin((s) => s.snap?.points);
   const events = useTwin((s) => s.events);
+  const val = (id: string) => pts?.[id]?.v ?? 0, sec = Math.max(val('SEC-W.wait'), val('SEC-E.wait')), left = val('BHS-1.leftbags');
   const dead = Object.values(supply ?? {}).filter((s) => !s.on).length;
   return (
     <Page id="overview">
-      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
+      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Tile label={t('tf.inuse')} value={tr?.rwy.use ?? '–'} sub={tr?.rwy.closedBy ? <Status tone="crit">{t('tf.closed', { why: t(`reason.${tr.rwy.closedBy}`) })}</Status> : t('tf.isopen')} />
         <Tile label={t('fl.otp')} value={`${fmt(p.pct, 0)} %`} sub={t('fl.ofn', { n: p.n })} tone={p.pct < 70 ? 'warn' : 'ok'} />
+        <Tile label={t('point.people')} value={fmt(val('BLD-T.people'), 0)} sub={`${t('point.missed')}: ${fmt(val('BLD-T.missed'), 0)}`} />
+        <Tile label={t('kind.security')} value={`${fmt(sec, 0)} min`} tone={sec > 20 ? 'crit' : sec > 12 ? 'warn' : 'ok'} sub={t('point.wait')} />
+        <Tile label={t('point.inside')} value={fmt(val('BHS-1.inside'), 0)} tone={left > 50 ? 'warn' : 'ok'} sub={`${t('point.leftbags')}: ${fmt(left, 0)}`} />
         <Tile label={t('ov.weather')} value={wx ? t(`wx.${wx.preset}`) : '–'} sub={wx && `${fmt(wx.temp, 0)} °C, ${fmt(wx.windDir, 0)}° ${fmt(wx.windKt, 0)} kt`} />
         <Tile label={t('ov.power')} value={dead ? `${dead}` : t('c.on')} tone={dead ? 'warn' : 'ok'} />
         <Tile label={t('ov.alarms')} value={String(alarms.length)} tone={alarms.length ? 'warn' : 'ok'} />

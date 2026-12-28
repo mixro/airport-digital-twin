@@ -76,6 +76,7 @@ export class Host {
       case 'chain': return e.ctx.chain(q.id);
       case 'events': return e.state.events.filter((x) => (!q.asset || x.asset === q.asset) && (!q.kind || x.kind === q.kind)).slice(-q.limit);
       case 'export': return this.save();
+      case 'mod': return e.modules.find((m) => m.id === q.mod)?.query?.(e.ctx, e.state.mods[q.mod], q.name, q.arg) ?? null;
     }
   }
 

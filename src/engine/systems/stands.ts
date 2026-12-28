@@ -53,6 +53,9 @@ export const GATES: Gate[] = [
   (ctx, f, k) => { const w = ctx.mod<WeatherState>('weather'); return w.lightning && !(contact(f) && (k === 'deboard' || k === 'board' || k === 'clean')) ? { rate: 0, why: 'lightning', ev: w.ev, reason: 'weather' } : undefined; },
 ];
 
+/** Real flows of people and bags drive a task: `p` is its progress, `max` holds it before the end. */
+export const PROGRESS: Partial<Record<TaskKey, (ctx: Ctx, f: Flight) => { p?: number; max?: number } | undefined>> = {};
+
 const tasks = (ctx: Ctx, f: Flight): Task[] => TASK_ORDER.map((k) => ({ k, st: 0, p: 0, d: Math.round(TASKS[k].dur(f) * (ctx.rng('turn') < 0.05 ? ctx.range('turn', 1.3, 1.9) : ctx.range('turn', 0.85, 1.12))), est: 0 }));
 /** Predicts the end of the turnaround and marks the critical path. */
 export function forecast(f: Flight, t: number): number {
@@ -153,7 +156,8 @@ export const stands: Module<StandsState> = {
         }
         let rate = 1;
         for (const g of GATES) { const r = g(ctx, f, x.k); if (r && r.rate < rate) { rate = r.rate; x.why = r.why; if (x.crit && rate < 0.5) block = { reason: r.reason ?? D.reason, ...(r.ev !== undefined ? { ev: r.ev } : {}) }; } }
-        x.p = Math.min(x.d, x.p + 2 * rate);
+        const flow = PROGRESS[x.k]?.(ctx, f);
+        x.p = flow?.p !== undefined ? Math.max(x.p, flow.p * x.d) : Math.max(x.p, Math.min(x.d * (flow?.max ?? 1), x.p + 2 * rate));
         if (x.p >= x.d) { x.st = 2; x.t1 = t; }
         if (x.crit && !block) block = { reason: D.reason };
       }

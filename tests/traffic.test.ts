@@ -23,6 +23,7 @@ function watch(e: Engine, seconds: number) {
     const st = new Map<string, string>();
     for (const f of all) if (PARKED.includes(f.st)) { if (st.has(f.stand)) bad.add(`stand ${f.stand} twice`); st.set(f.stand, f.id); if (s.occ[standEdge(f.stand)] !== f.id) bad.add(`stand ${f.stand} not reserved`); }
     const pos: { f: Flight; x: number; y: number; z: number }[] = [];
+    for (const f of all) if (!f.m) last.delete(f.id); // aircraft in the holding pattern are not drawn
     for (const f of moving) {
       const p = poseAt(f.m!, t, 10, f.m!.p.startsWith('P')), q = last.get(f.id);
       if (q && Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > Math.max(3, f.m!.v * 1.3 + 3)) bad.add(`jump ${f.id} ${f.st} ${Math.hypot(p.x - q.x, p.z - q.z).toFixed(0)} m`);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Batch } from './batch';
 import { flood, floodlit, MASTS } from './flood';
 import { cladding, facade } from './textures';
-import { BUILDINGS, CAROUSELS, CHECKIN_X, COUNTERS_PER_SIDE, ESCALATORS, laneX, LEVELS, LIFTS, PASSPORT_ARR, PASSPORT_DEP, POND, ROOMS, SECURITY_LANES, SOLAR, STANDS, TANKS, TOWER, WALKS, type Building, type Level } from '@/seed/site';
+import { BUILDINGS, CAROUSELS, CHECKIN_X, COUNTERS_PER_SIDE, ESCALATORS, laneX, LEVELS, LIFTS, PASSPORT_ARR, PASSPORT_DEP, passportX, POND, ROOMS, SECURITY_LANES, SOLAR, STANDS, TANKS, TOWER, WALKS, type Building, type Level } from '@/seed/site';
 import { makeRng } from '@/engine/rng';
 
 export interface Buildings {
@@ -99,11 +99,11 @@ export function buildBuildings(): Buildings {
   const mk = (l: Level, b: Batch, extra?: THREE.Object3D[]) => { const g = new THREE.Group(); g.add(b.mesh(inner, { cast: false })); for (const e of extra ?? []) g.add(e); g.visible = false; levels[l] = g; group.add(g); };
   const floors: Record<Level, Batch> = { B1: new Batch(), L0: new Batch(), L1: new Batch(), L2: new Batch(), RF: new Batch() };
   for (const l of ['B1', 'L0', 'L1', 'L2'] as const) {
-    const y = LEVELS[l], b = floors[l];
+    const y = LEVELS[l], b = floors[l], up = l === 'L0' ? 0.08 : 0; // the ground floor lies just above the grass
     const outline: [number, number, number, number][] = l === 'B1' ? [[-165, 600, 165, 682]] : l === 'L2' ? [[-165, 600, 165, 682]] : [[-165, 600, 165, 682], [-165, 335, -135, 600], [135, 335, 165, 600]];
-    for (const [x0, z0, x1, z1] of outline) b.box(x0, y - 0.35, z0, x1, y - 0.05, z1, l === 'B1' ? '#8f9290' : '#bfc3c1');
+    for (const [x0, z0, x1, z1] of outline) b.box(x0, y - 0.35, z0, x1, y - 0.05 + up, z1, l === 'B1' ? '#8f9290' : '#bfc3c1');
     for (const r of ROOMS) if (r.level === l) {
-      b.box(r.x0 + 0.1, y - 0.05, r.z0 + 0.1, r.x1 - 0.1, y, r.z1 - 0.1, TONE[r.tone]);
+      b.box(r.x0 + 0.1, y - 0.05, r.z0 + 0.1, r.x1 - 0.1, y + up, r.z1 - 0.1, TONE[r.tone]);
       if (r.tone === 'staff' || r.tone === 'plant') { const h = l === 'L2' || r.tone === 'plant' ? 2.8 : 1.1, c = '#e6e8e6'; if (!['RM-SEC', 'RM-PPD', 'RM-IMM', 'RM-CUS'].includes(r.id)) { b.box(r.x0, y, r.z0, r.x1, y + h, r.z0 + 0.15, c); b.box(r.x0, y, r.z0, r.x0 + 0.15, y + h, r.z1, c); b.box(r.x1 - 0.15, y, r.z0, r.x1, y + h, r.z1, c); b.box(r.x0, y, r.z1 - 0.15, r.x1 - 3, y + h, r.z1, c); } }
     }
     for (let x = -150; x <= 150; x += 30) for (const z of [608, 640, 674]) { b.cyl(x, y, z, 0.45, 5.6, '#c7ccca', 0.45, 10); if (l !== 'L2') b.box(x - 13, y + 5.5, z + 9.6, x + 13, y + 5.6, z + 10, '#fffdf2'); }
@@ -118,7 +118,7 @@ export function buildBuildings(): Buildings {
   }
   for (let i = 0; i < 12; i++) { const x = -88 + i * 16; L1.box(x - 0.35, y1, 678.6, x + 0.35, y1 + 1.4, 679.2, '#39505b'); L1.box(x - 0.28, y1 + 0.9, 678.5, x + 0.28, y1 + 1.35, 678.62, '#a9e0ee'); }
   for (let i = 0; i < SECURITY_LANES; i++) { const x = laneX(i); L1.box(x - 1.9, y1, 635, x - 0.7, y1 + 0.8, 648, '#6b7479'); L1.box(x - 2.2, y1, 639, x - 0.4, y1 + 1.7, 642.6, '#3d5563'); L1.box(x + 0.6, y1, 640, x + 0.8, y1 + 2.2, 641.4, '#9aa6ab'); L1.box(x + 2, y1, 640, x + 2.2, y1 + 2.2, 641.4, '#9aa6ab'); L1.box(x + 0.6, y1 + 2.2, 640, x + 2.2, y1 + 2.4, 641.4, '#9aa6ab'); L1.box(x + 4, y1, 636, x + 4.1, y1 + 1.2, 648, '#c9d3d6'); }
-  for (let i = 0; i < PASSPORT_DEP; i++) { const x = -49.5 + i * 11; L1.box(x - 1, y1, 624, x + 0.6, y1 + 1.3, 627, '#41596a'); L1.box(x + 2.4, y1, 624, x + 2.6, y1 + 1.1, 627, '#93a3aa'); }
+  for (let i = 0; i < PASSPORT_DEP; i++) { const x = passportX(i); L1.box(x - 1, y1, 624, x + 0.6, y1 + 1.3, 627, '#41596a'); L1.box(x + 2.4, y1, 624, x + 2.6, y1 + 1.1, 627, '#93a3aa'); }
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = s * (68 + i * 16); L1.box(x - 7, y1, 634, x + 7, y1 + 3, 634.2, '#dcdad2'); L1.box(x - 7, y1, 634, x - 6.8, y1 + 3, 648, '#dcdad2'); L1.box(x - 6, y1 + 2.6, 633.6, x + 6, y1 + 3.3, 634, ['#a2553a', '#2e7a6a', '#7a5a9a', '#2c6b93', '#a5832c', '#7a8c35'][i]!); for (let k = 0; k < 3; k++) L1.box(x - 5 + k * 4, y1, 638, x - 3 + k * 4, y1 + 1.5, 645, '#b98f62'); }
   const seat = (b: Batch, x: number, y: number, z: number, along: boolean) => { const [w, d] = along ? [4.6, 0.6] : [0.6, 4.6]; b.box(x - w / 2, y + 0.35, z - d / 2, x + w / 2, y + 0.48, z + d / 2, '#34596a'); b.box(x - w / 2, y + 0.48, z - (along ? 0.05 : d / 2), x + (along ? w / 2 : 0.05), y + 0.95, z + (along ? 0.05 : d / 2), '#2c4c5b'); };
   for (let x = -150; x <= 150; x += 12) for (const z of [604, 611]) if (Math.abs(x) > 20) seat(L1, x, y1, z, true);

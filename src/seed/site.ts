@@ -132,7 +132,8 @@ export const CHECKIN_X = [-120, -40, 40, 120];
 export const COUNTERS_PER_SIDE = 6;
 export const SECURITY_LANES = 10;
 export const laneX = (i: number) => -54 + i * 12; // ten lanes, 12 m apart
-export const PASSPORT_DEP = 10;
+export const PASSPORT_DEP = 14;
+export const passportX = (i: number) => -52 + i * 8;
 export const PASSPORT_ARR = 14;
 export const CAROUSELS = [-120, -60, 0, 60, 120];
 export const LIFTS: { id: string; x: number; z: number }[] = [{ id: 'LF-1', x: -80, z: 648 }, { id: 'LF-2', x: -76, z: 648 }, { id: 'LF-3', x: 80, z: 648 }, { id: 'LF-4', x: 76, z: 648 }, { id: 'LF-5', x: -150, z: 594 }, { id: 'LF-6', x: 150, z: 594 }];

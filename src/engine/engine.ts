@@ -19,7 +19,7 @@ export class Engine {
   private trendPoints: PointDef[];
   recording = true;
   private readonly reg: Registry;
-  private readonly modules: Module[];
+  readonly modules: Module[];
 
   constructor(reg: Registry, modules: Module[], cfg: StartConfig) {
     this.reg = reg;
@@ -118,7 +118,8 @@ export class Engine {
   snapshot() {
     const last = this.snapshots[this.snapshots.length - 1];
     if (last && last.t >= this.t) return;
-    this.snapshots.push({ t: this.t, json: JSON.stringify(this.state), commands: this.log.length });
+    // The event log only grows, so a snapshot does not repeat it. It keeps the number of the next event.
+    this.snapshots.push({ t: this.t, json: JSON.stringify({ ...this.state, events: [] }), commands: this.log.length });
     // Keep five-minute steps for two hours and thirty-minute steps before that, for 24 hours.
     const keep = this.snapshots.filter((s) => this.t - s.t <= 7200 || (s.t % 1800 === 0 && this.t - s.t <= 86400));
     if (keep.length !== this.snapshots.length) this.snapshots.splice(0, this.snapshots.length, ...keep);
@@ -129,7 +130,10 @@ export class Engine {
     for (const s of this.snapshots) if (s.t <= t) snap = s;
     if (!snap) return false;
     const later = this.log.slice(snap.commands).filter((c) => c.t < t);
+    const events = this.state.events;
     this.load(snap.json);
+    this.state.events = events.filter((e) => e.id < this.state.nextEvent);
+    this.ctx.reindex();
     this.log.length = snap.commands;
     this.snapshots.splice(0, this.snapshots.length, ...this.snapshots.filter((s) => s.t <= snap.t));
     for (const tr of this.trends.values()) { const i = tr.t.findIndex((x) => x > snap.t); if (i >= 0) { tr.t.length = i; tr.v.length = i; } }

@@ -56,8 +56,9 @@ export class Extras {
     const tex = sprite((g) => cells.forEach((q, i) => { const x = (i % COLS) * 128, y = Math.floor(i / COLS) * 64; g.fillStyle = q.bg; g.fillRect(x, y, 128, 64); g.fillStyle = q.fg; g.font = `bold ${q.text.length > 3 ? 40 : 52}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.text, x + 64, y + 35); }), COLS * 128, ROWS * 64);
     const parts = new Batch();
     for (const q of quads) { const p = new THREE.PlaneGeometry(q.w, q.h), uv = p.getAttribute('uv') as THREE.BufferAttribute; for (let k = 0; k < 4; k++) uv.setXY(k, ((q.i % COLS) + 0.01 + uv.getX(k) * 0.98) / COLS, 1 - (Math.floor(q.i / COLS) + 0.02 + (1 - uv.getY(k)) * 0.96) / ROWS); parts.add(p, '#fff', q.x, q.y, q.z, q.ry); }
-    this.signs = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#fff', emissiveIntensity: 0, roughness: 0.6, side: THREE.DoubleSide });
+    this.signs = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#fff', emissiveIntensity: 0, roughness: 0.6 });
     const sm = parts.mesh(this.signs, { cast: false }); sm.geometry.deleteAttribute('color'); this.group.add(sm);
+    const backs = new THREE.Mesh(sm.geometry, new THREE.MeshStandardMaterial({ color: '#59646a', roughness: 0.7, side: THREE.BackSide })); backs.matrixAutoUpdate = false; this.group.add(backs); // the rear of a sign is plain
     // Name of the airport above the main entrance
     const nameTex = sprite((g) => { g.clearRect(0, 0, 2048, 128); g.fillStyle = '#ffffff'; g.font = '600 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t('sign.airport'), 1024, 68, 2020); }, 2048, 128);
     this.nameMat = new THREE.MeshStandardMaterial({ map: nameTex, transparent: true, emissive: '#fff', emissiveMap: nameTex, emissiveIntensity: 0.25, side: THREE.DoubleSide, alphaTest: 0.2, color: '#f7fbfc' });
