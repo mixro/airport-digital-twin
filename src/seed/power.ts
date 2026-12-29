@@ -98,5 +98,5 @@ export const powerPack: Pack = {
 /** Small loads without a model of their own, in kW: shops, kitchens, sockets, doors, small machines and the rooms of the tower and the cargo building. */
 export const BASE_KW: Record<string, (c: { hour: number; temp: number; people: number; dark: number }) => number> = {
   'LV-T-E': () => 130, 'LV-T-N': (c) => 230 + c.people * 0.05, 'LV-PA-E': () => 40, 'LV-PB-E': () => 40, 'LV-PA-N': () => 60, 'LV-PB-N': () => 60,
-  'LV-BH': () => 12, 'LV-AF': () => 42, 'LV-TW': () => 80, 'LV-FU': () => 12, 'LV-CG': (c) => 210 + (c.hour > 6 && c.hour < 22 ? 90 : 0), 'LV-EC-E': () => 60, 'LV-EC-N': () => 25,
+  'LV-BH': () => 12, 'LV-AF': () => 42, 'LV-TW': () => 80, 'LV-FU': () => 12, 'LV-CG': (c) => 95 + (c.hour > 6 && c.hour < 22 ? 90 : 0), 'LV-EC-E': () => 60, 'LV-EC-N': () => 25,
 };

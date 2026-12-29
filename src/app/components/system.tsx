@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Box as Cube } from 'lucide-react';
 import { REGISTRY } from '@/seed/registry';
@@ -17,8 +17,10 @@ export function Flow({ d, rate = 1, tone = 'accent', w = 4, dim }: { d: string; 
 }
 /** Selects a part of a diagram with mouse, touch or keyboard. */
 export function Pick({ id, label, children }: { id: string; label?: string; children: ReactNode }) {
-  const select = useTwin((s) => s.select);
-  return <g role="button" tabIndex={0} aria-label={label ?? nameOf(id)} data-pick={id} style={{ cursor: 'pointer' }} onClick={() => select(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(id); } }}>{children}</g>;
+  const select = useTwin((s) => s.select), ref = useRef<SVGGElement>(null), name = label ?? nameOf(id);
+  // A person who speaks to the computer says what is on the screen, so the name also holds the visible text.
+  useEffect(() => { const g = ref.current!, seen = [...g.querySelectorAll('text')].map((x) => x.textContent).join(' ').trim(), all = !seen || name.includes(seen) ? name : `${name} (${seen})`; if (g.getAttribute('aria-label') !== all) g.setAttribute('aria-label', all); });
+  return <g ref={ref} role="button" tabIndex={0} aria-label={name} data-pick={id} style={{ cursor: 'pointer' }} onClick={() => select(id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(id); } }}>{children}</g>;
 }
 /** Values, controls and faults of the equipment that the student chose in the diagram. */
 export function Selected({ systems, first, className }: { systems: SystemId[]; first: string; className?: string }) {
@@ -35,8 +37,8 @@ export function Faults({ id }: { id: string }) {
   if (!list.length) return null;
   return (
     <div className="mt-3 text-sm"><h3 className="mb-1 font-semibold text-muted">{t('sys.fault')}</h3>
-      <ul className="space-y-1">{list.map((f) => { const on = active.some((x) => x.active && x.type === f.type && x.target === id); return (
-        <li key={f.type} className="flex flex-wrap items-center gap-2"><span className="mr-auto first-letter:uppercase">{t(`fault.${f.type}`)}</span>{on && <Status tone="warn">{t('sys.running')}</Status>}<button className="btn min-h-8 text-sm" onClick={() => void (on ? send('fault.clear', id, { type: f.type }) : send('fault.add', id, { type: f.type }))}>{t(on ? 'sys.clear' : 'sys.start')}</button></li>); })}</ul>
+      <ul className="space-y-1">{list.map((f) => { const on = active.find((x) => x.active && x.type === f.type && x.target === id); return (
+        <li key={f.type} className="flex flex-wrap items-center gap-2"><span className="mr-auto first-letter:uppercase">{t(`fault.${f.type}`)}</span>{on && <Status tone={on.work ? 'info' : 'warn'}>{t(on.work ? 'mt.planned' : 'sys.running')}</Status>}<button className="btn min-h-8 text-sm" onClick={() => void (on ? send('fault.clear', id, { type: f.type }) : send('fault.add', id, { type: f.type }))}>{t(on ? 'sys.clear' : 'sys.start')}</button></li>); })}</ul>
     </div>
   );
 }

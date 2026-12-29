@@ -13,6 +13,7 @@ import { liftDelay, type LiftsState } from './lifts';
 import { waterOk } from './utility';
 import { closedArea, slowLane } from './security';
 import type { HvacState } from './hvac';
+import { atKerb, leaveAirport, leaveHome } from './landside';
 import { bagMissed, bagsAboard, bagsOnBelt, collectorEvent, dropBags, landBags, takeBags, type BagState } from './baggage';
 
 /** What a person is like. One number holds all marks. */
@@ -29,6 +30,7 @@ export interface Party {
   x?: string | undefined; // escalators and moving walks that stood still when the walk began
   o?: string; // flight that brings a transfer passenger
   gs?: string; // stand that the person goes to
+  rd?: 1; // on the road to the airport
 }
 interface Server { p: number; t: number; b?: number } // person served, end of service, blocked since
 export interface Group { q: number[]; sv: Server[]; up: number[]; open: number; good: number; wt: number; srv: number[]; busy: number; us: number; auto: number; ev?: number }
@@ -211,7 +213,7 @@ function next(ctx: Ctx, s: PaxState, tr: TrafficState, p: Party, at: string) {
     case 'reclaim': p.s = 'reclaim'; p.a = p.b; p.t0 = p.t1 = ctx.t; return;
     case 'claimed': if (has(p, F.inspect)) go(ctx, p, `U${p.i % 4}`, 'CUS-1'); else go(ctx, p, `X${placePos(p.b)[0] < 0 ? 'W' : 'E'}`, 'exit'); return;
     case 'CUS-1.done': go(ctx, p, `X${placePos(p.b)[0] < 0 ? 'W' : 'E'}`, 'exit'); return;
-    case 'exit': s.c.exit += p.n; delete s.p[p.i]; return;
+    case 'exit': s.c.exit += p.n; leaveAirport(ctx, p.i, p.n); delete s.p[p.i]; return;
     case 'out': s.c.missed += p.n; delete s.p[p.i]; return;
     default: {
       if (at.startsWith('CK-') && at.endsWith('.done')) { toSecurity(ctx, s, p); return; }
@@ -320,7 +322,8 @@ function staffing(ctx: Ctx, s: PaxState, tr: TrafficState) {
 }
 /** Takes the plan or the manual number and checks the people on duty. */
 function apply(ctx: Ctx, s: PaxState) {
-  const left: Record<Pool, number> = { ...STAFF };
+  const short = ctx.fault('SEC-W', 'staff_short'), left = Object.fromEntries(Object.entries(STAFF).map(([k, n]) => [k, Math.round(n * (1 - short * 0.6))])) as Record<Pool, number>;
+  ctx.alarm('SEC-W', 'PX_STAFF', short > 0, ctx.faultEvent('SEC-W', 'staff_short'));
   for (const manual of [true, false]) for (const d of GROUPS) {
     if (!d.pool) continue;
     const id = `${d.id}.open`; ctx.output(id, s.g[d.id].auto);
@@ -409,7 +412,7 @@ export const pax: Module<PaxState> = {
     for (const k in s.p) {
       const p = s.p[k]!;
       if (t < p.t1) continue;
-      if (p.s === 'home') { if (evacuated(ctx, 'departures') !== undefined) { p.t1 = t + 30; continue; } p.t0 = t; next(ctx, s, tr, p, 'kerb'); }
+      if (p.s === 'home') { if (evacuated(ctx, 'departures') !== undefined) { p.t1 = t + 30; continue; } if (!p.rd) { p.rd = 1; const late = leaveHome(ctx, p.i, p.n); if (late > 20) { p.t1 = t + Math.round(late); continue; } } p.t0 = t; atKerb(ctx, p.i, p.n); next(ctx, s, tr, p, 'kerb'); }
       else if (p.s === 'walk') {
         if (p.nx === 'turn') { leave(ctx, p); continue; }
         if (p.nx === 'regate') { const f = tr.flights[p.f]; if (f) { p.gs = f.stand; go(ctx, p, gateSpot(f.stand, p), 'gate'); } else leave(ctx, p); continue; }

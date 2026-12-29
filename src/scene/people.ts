@@ -5,7 +5,7 @@ import type { TrafficState } from '@/engine/systems/traffic';
 import { hm } from '@/engine/time';
 import { placePos, walk, walkAt, type P3, type Walk } from '@/engine/walk';
 import { AIRLINE, CITY } from '@/seed/fleet';
-import { carouselLoop, ZONES } from '@/seed/baggage';
+import { bagTag, carouselLoop, ZONES } from '@/seed/baggage';
 import { GROUPS } from '@/seed/passengers';
 import { CHECKIN_X, laneX, LEVELS, passportX, type Level } from '@/seed/site';
 import { t } from '@/i18n';
@@ -15,7 +15,9 @@ import { floodlit } from './flood';
 import { Fleet, painted, Shape } from './models/shape';
 import type { Frame, Item, SceneLayer } from './world';
 
-const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), CA = new THREE.Color(), CB = new THREE.Color(), CC = new THREE.Color();
+const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
+/** Colours that people and bags share. Reading a colour text for each person in each picture is slow. */
+const HUES = new Map<string, THREE.Color>(), hue = (c: string) => { let k = HUES.get(c); if (!k) HUES.set(c, k = new THREE.Color(c)); return k; };
 const mat = (x: number, y: number, z: number, yaw = 0, pitch = 0, sx = 1, sy = 1, sz = 1) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(pitch, yaw, 0, 'YXZ')), S.set(sx, sy, sz));
 const hash = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 const SKIN = ['#f1c9a5', '#d9a77c', '#b67d52', '#8a5a37', '#5c3a24'], TOP = ['#2f5d7c', '#a8442f', '#e4dfd3', '#3e6b4c', '#26313a', '#c98f2b', '#7b4d79', '#6f8fa8', '#b5b0a4', '#365a8c', '#8c2f4a', '#4a8a86'], LEG = ['#2b3440', '#4a4f57', '#6b5b47', '#1f2429', '#3a5270', '#8a8272'], CASE = ['#22303a', '#7a2230', '#2c5d87', '#33503d', '#8c8f92', '#b77a2a', '#4b3a62', '#111517'];
@@ -43,6 +45,10 @@ const spot = { x: 0, y: 0, z: 0, yaw: 0 };
 interface Body { id: number; out?: string | undefined; n: number; a: string; b: string; w?: Walk; t0: number; t1: number; mode: number; marks: number; bags: number; x: number; y: number; z: number; yaw: number; far: number; seen: number; ph: number }
 
 /** People, bags, belts and information screens. */
+let shared = new Map<number, Body>();
+/** All people with their last drawn place. The density layer counts them. */
+export const crowdNow = () => shared.values();
+
 export function peopleLayer(): SceneLayer {
   const group = new THREE.Group(), MAX = 3600;
   const model = personModel(), stepAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1); model.setAttribute('aStep', stepAttr);
@@ -97,7 +103,7 @@ export function peopleLayer(): SceneLayer {
       o.out = out; if (!old || old.a !== a || old.b !== b || old.mode !== R[i + 6]) { o.w = undefined; o.a = a; o.b = b; }
       o.n = R[i + 1]!; o.t0 = R[i + 4]!; o.t1 = R[i + 5]!; o.mode = R[i + 6]!; o.marks = R[i + 7]!; o.bags = R[i + 8]!; next.set(id, o);
     }
-    bodies = next;
+    bodies = next; shared = next;
   };
   /** Where is this person at time `t`? */
   const locate = (b: Body, now: number) => {
@@ -107,8 +113,8 @@ export function peopleLayer(): SceneLayer {
 
   const person = (x: number, y: number, z: number, yaw: number, id: number, step: number, staff: string | null, size = 1) => {
     if (staff && only && levelOf(y) !== only) return;
-    CA.set(staff ? '#1c2a38' : pick(LEG, id, 2)); CB.set(staff ?? pick(TOP, id, 3)); const i = crowd.put(mat(x, y, z, yaw, 0, size, size, size), CA, CB); if (i < 0) return;
-    crowd.color(i, CC.set(pick(SKIN, id, 4))); stepAttr.setX(i, step);
+    const i = crowd.put(mat(x, y, z, yaw, 0, size, size, size), hue(staff ? '#1c2a38' : pick(LEG, id, 2)), hue(staff ?? pick(TOP, id, 3))); if (i < 0) return;
+    crowd.color(i, hue(pick(SKIN, id, 4))); stepAttr.setX(i, step);
   };
   const staffAt = (px: PaxView) => {
     const L1 = LEVELS.L1;
@@ -128,7 +134,7 @@ export function peopleLayer(): SceneLayer {
   return {
     group,
     update(f) {
-      const now = performance.now(), sel = f.selected?.startsWith('PX-') ? Number(f.selected.slice(3)) : -1, inner = f.inner, one = f.view === 'inside' || f.view === 'walk' ? f.level : null;
+      const now = performance.now(), sel = f.selected?.startsWith('PX-') ? Number(f.selected.slice(3)) : -1, bagSel = f.selected?.startsWith('BG-') ? Number(f.selected.slice(3)) : -1, inner = f.inner || bagSel >= 0, one = f.view === 'inside' || f.view === 'walk' ? f.level : null;
       const people = inner || f.view === 'walk' || sel >= 0 || f.focus.distanceTo(V.set(0, 0, 660)) < 420, low = one === null ? inner : one === 'B1'; only = one;
       upper.visible = one === 'L1' || (inner && one === null); hall.visible = belt.mesh.visible = rail.mesh.visible = low;
       if (people && now > ask) { ask = now + 60_000; void query<Crowd>({ q: 'mod', mod: 'pax', name: 'crowd' }).then((c) => { if (c) load(c); }).finally(() => { ask = performance.now() + (f.snap.speed > 10 ? 500 : 900); }); }
@@ -158,7 +164,7 @@ export function peopleLayer(): SceneLayer {
             person(x, b.y, z, b.yaw, b.id * 7 + k, b.far ? Math.sin(b.ph + k) * 0.42 : 0, null, child ? 0.62 + hash(b.id, k) * 0.15 : 0.92 + hash(b.id, k + 3) * 0.14);
           }
           const wheels = b.bags + (hash(b.id, 5) > 0.45 ? 1 : 0);
-          if (b.seen < 180) for (let k = 0; k < Math.min(4, wheels); k++) { const i = cases.put(mat(b.x - sin * (0.55 + k * 0.35) - cos * 0.3, b.y, b.z - cos * (0.55 + k * 0.35) + sin * 0.3, b.yaw, 0, 1, k < b.bags ? 1.1 : 0.8, 1)); cases.color(i, CC.set(pick(CASE, b.id, k + 20))); }
+          if (b.seen < 180) for (let k = 0; k < Math.min(4, wheels); k++) { const i = cases.put(mat(b.x - sin * (0.55 + k * 0.35) - cos * 0.3, b.y, b.z - cos * (0.55 + k * 0.35) + sin * 0.3, b.yaw, 0, 1, k < b.bags ? 1.1 : 0.8, 1)); cases.color(i, hue(pick(CASE, b.id, k + 20))); }
           items.push({ id: `PX-${b.id}`, label: t('pers.title'), x: b.x, y: b.y, z: b.z, yaw: b.yaw, size: [0.5 + (b.n - 1) * 0.5, 1.75, 0.5], indoor: levelOf(b.y), minor: true, quiet: true });
         }
         if (px && inner) staffAt(px);
@@ -169,13 +175,14 @@ export function peopleLayer(): SceneLayer {
           const id = R[i]!, k = R[i + 1]!, d = ZONES[k]!, u = R[i + 2]! + belts.rate[k]! * ahead; let x: number, y: number, z: number, yaw: number;
           if (d.kind === 'store') { const n = i % 432; x = 36.9 + (n % 12) * 8 + Math.floor((n % 36) / 12) * 1.9; z = [656.5, 661.5, 666.5][Math.floor(n / 36) % 3]!; y = -5.42 + (Math.floor(n / 108) % 4) * 1.05; yaw = 0; if (x > 131) continue; }
           else { const L = loopWay[k], q = L && u > 1 ? at(L, (((u - 1) * d.time * 0.6) / L.len + hash(id, 6)) % 1) : at(zoneWay[k]!, d.loop ? ((u % 1) + 1) % 1 : Math.min(1, Math.max(0, u))); x = q.x; y = q.y + 0.06; z = q.z; yaw = q.yaw + (hash(id, 8) - 0.5) * 0.3; }
-          if (one ? (one === 'L1' ? y < 6 : one === 'L0' ? d.kind !== 'carousel' || y < 0.3 : one === 'B1' ? y > 0 : true) : false) continue;
-          bags.color(bags.put(mat(x, y, z, yaw)), CC.set(pick(CASE, id, 21)));
+          if (id !== bagSel && one ? (one === 'L1' ? y < 6 : one === 'L0' ? d.kind !== 'carousel' || y < 0.3 : one === 'B1' ? y > 0 : true) : false) continue;
+          if (id === bagSel) items.push({ id: `BG-${id}`, label: `${t('bg.one')} ${bagTag(id)}`, x, y, z, yaw, size: [0.8, 0.6, 0.5], indoor: levelOf(y), minor: true });
+          bags.color(bags.put(mat(x, y, z, yaw)), hue(id === bagSel ? '#ffd166' : pick(CASE, id, 21)));
         }
         if (low) pieces.forEach(({ k, a, b, w }) => {
           if (one && a[1] > 0 && b[1] > 0) return;
           const z = view.z[ZONES[k]!.id]!, l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), pitch = -Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, mz = (a[2] + b[2]) / 2;
-          belt.color(belt.put(mat(mx, my, mz, yaw, pitch, w, 1, l + w * 0.5)), CC.set(z.jam || z.es ? '#c9382c' : !pow || z.iso ? '#15191b' : !z.on ? '#b9791f' : z.held ? '#7a6a35' : '#3b4b52'));
+          belt.color(belt.put(mat(mx, my, mz, yaw, pitch, w, 1, l + w * 0.5)), hue(z.jam || z.es ? '#c9382c' : !pow || z.iso ? '#15191b' : !z.on ? '#b9791f' : z.held ? '#7a6a35' : '#3b4b52'));
           for (const s of [-1, 1]) rail.put(mat(mx + Math.cos(yaw) * s * (w / 2 + 0.06), my + 0.02, mz - Math.sin(yaw) * s * (w / 2 + 0.06), yaw, pitch, 0.07, 1, Math.max(0.1, l - w)));
         });
       }

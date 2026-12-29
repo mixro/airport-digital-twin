@@ -21,6 +21,7 @@ export interface TrafficState {
   standsClosed: string[];
   lastFinal?: { id: string; t: number; type: string };
   inspect?: number; // end time of a runway inspection
+  tow?: number; // end time of the recovery of a disabled aircraft or a blocked taxiway
   counts: { landings: number; takeoffs: number; goarounds: number; diversions: number; cancelled: number; occ: number[] };
   moves: number[]; // landings and take-offs of the last hour
   cat: number; // landing category in use: 0 = none, 1, 2
@@ -189,7 +190,7 @@ function addDay(ctx: Ctx, s: TrafficState, day: number) {
     if (day === Math.min(...s.days) && s.days.length === 1 && !p.night) continue;
     const u = ctx.rng('delay'), late = u < 0.1 ? ctx.range('delay', 900, 2700) : ctx.range('delay', -420, 420), T = TYPES[p.type]!;
     const prev = links.get(p.id), nm = CITY.get(p.to)!.nm;
-    const f: Flight = { ...p, ...(prev ? { prev } : {}), st: 'scheduled', since: ctx.t, ev: 0, stand: '', eta: p.sta - 560 + Math.round(late), own: 0, rel: 0, ms: Array.from({ length: 16 }, () => null), reasons: {}, fuel: Math.round(Math.min(T.tank, (nm + 260) * T.burn) * (p.night ? 1 : 0.92)), apu: 0 };
+    const f: Flight = { ...p, ...(prev ? { prev, reg: s.flights[prev]?.reg ?? plans.find((x) => x.id === prev)!.reg } : {}), st: 'scheduled', since: ctx.t, ev: 0, stand: '', eta: p.sta - 560 + Math.round(late), own: 0, rel: 0, ms: Array.from({ length: 16 }, () => null), reasons: {}, fuel: Math.round(Math.min(T.tank, (nm + 260) * T.burn) * (p.night ? 1 : 0.92)), apu: 0 };
     s.flights[f.id] = f;
     // Slot coordination: a flight without a free stand is planned later.
     for (let k = 0; k < 24 && !f.stand; k++) { f.stand = findStand(ctx, s, f) ?? ''; if (!f.stand) { f.sta += 600; f.eta += 600; if (!f.night) f.std += 600; } }
@@ -256,6 +257,10 @@ export const traffic: Module<TrafficState> = {
     ctx.alarm('RWY-1', 'TR_BIRDS', block === 'rwy_birds', blockEv); ctx.alarm('RWY-1', 'TR_DISABLED', block === 'rwy_disabled', blockEv);
     if ((block === 'rwy_debris' || block === 'rwy_birds') && !s.inspect && t - (ctx.event(blockEv)?.t ?? t) > 180) { s.inspect = t + 360; ctx.emit('rwy_inspect', 'RWY-1', undefined, { cause: blockEv }); }
     if (block === 'rwy_incursion' && t - (ctx.event(blockEv)?.t ?? t) > 150) clearFaults(ctx, 'rwy_incursion');
+    // A recovery team needs 40 minutes. Without an order it is called 20 minutes late.
+    const stuck = ctx.state.faults.find((f) => f.active && (f.type === 'rwy_disabled' || f.type === 'twy_blocked') && f.ev !== undefined);
+    if (stuck && s.tow === undefined && t - stuck.start > 1200) { s.tow = t + 2400; ctx.emit('rwy_tow', stuck.target, undefined, { cause: stuck.ev }); }
+    if (s.tow !== undefined && (!stuck || t >= s.tow)) { s.tow = undefined; clearFaults(ctx, 'rwy_disabled', 'twy_blocked'); }
     if (s.inspect && t >= s.inspect) { s.inspect = undefined; clearFaults(ctx, 'rwy_debris', 'rwy_birds'); }
 
     if (t % 5 === 0) {
@@ -348,7 +353,7 @@ export const traffic: Module<TrafficState> = {
           const near = finals[0] ? toThreshold(finals[0]) : Infinity, L = R.landing ? s.flights[R.landing] : undefined, past = !L || (L.m && L.m.s > getPath(L.m.p).mark.td! + 500);
           const left = R.lastDep ? wakeTime(R.lastDep.wake, T.wake) - (t - R.lastDep.t) : 0;
           if (f.hold) wait(f, 'hold'); else if (block) wait(f, 'runway', R.ev); else if (barsHeld(ctx, f)) wait(f, 'stopbar'); else if (f !== queue[0]) wait(f, 'sequence'); else if (w.lightning && w.gustKt > 40) wait(f, 'weather', w.ev);
-          else if (!R.dep && past && near > (L ? 148 : 112) + (wet ? 10 : 0) && left < 30) { R.dep = f.id; setState(ctx, f, 'lineup'); } else wait(f, left >= 30 ? 'wake' : 'runway_busy');
+          else if (!R.dep && past && near > (L ? 148 : 112) + (wet ? 10 : 0) + (w.vis < 800 ? 75 : 0) && left < 30) { R.dep = f.id; setState(ctx, f, 'lineup'); } else wait(f, left >= 30 ? 'wake' : 'runway_busy');
           break;
         }
         case 'lineup': {
@@ -382,7 +387,7 @@ export const traffic: Module<TrafficState> = {
       if (R.next) { wait(f, 'rwy_change', R.wind); continue; }
       if (block && block !== 'rwy_incursion') { wait(f, 'runway', R.ev); continue; }
       if (w.lightning) { wait(f, 'weather', w.ev); continue; }
-      if (taxiing >= 6) { wait(f, 'flow'); continue; }
+      if (taxiing >= (w.vis < 800 ? 3 : 6)) { wait(f, 'flow'); continue; }
       const T = TYPES[f.type]!, need = pushEdges(f.stand, R.use, T.len);
       const busy = need.find((e) => !free(s, f, e, closed));
       if (busy) { wait(f, 'traffic', s.occ[busy] ? s.flights[s.occ[busy]!]?.ev : undefined); continue; }
@@ -406,6 +411,7 @@ export const traffic: Module<TrafficState> = {
     },
     'rwy.close': (ctx, s, c) => { s.rwy.closed = c.args?.on !== false; s.rwy.ev = ctx.cause ?? s.rwy.ev; return { ok: true }; },
     'rwy.inspect': (ctx, s) => { if (s.inspect) return { ok: false, reason: 'already' }; s.inspect = ctx.t + 360; ctx.emit('rwy_inspect', 'RWY-1'); return { ok: true }; },
+    'rwy.recover': (ctx, s) => { const x = ctx.state.faults.find((f) => f.active && (f.type === 'rwy_disabled' || f.type === 'twy_blocked')); if (!x) return { ok: false, reason: 'no_change' }; if (s.tow !== undefined) return { ok: false, reason: 'already' }; s.tow = ctx.t + 2400; ctx.emit('rwy_tow', x.target); return { ok: true }; },
     'twy.close': (_ctx, s, c) => {
       const e = (c.target ?? '').replace('TWY-', '');
       if (!TAXI_EDGE.has(e)) return { ok: false, reason: 'not_found' };
@@ -464,7 +470,7 @@ function spacing(s: TrafficState, f: Flight, t: number, w: WeatherState, departu
   const tl = L.t + thrTime(L.type), mine = t + thrTime(f.type), leadDist = distAt(L.type, t - L.t);
   if (t < tl && leadDist < sep * NM) return false;
   if (tl > t && FINAL - distAt(f.type, tl - t) < sep * NM) return false;
-  return mine - tl >= (departures ? 172 : 88) + (isWet(w) ? 15 : 0) + (w.vis < 800 ? 30 : 0);
+  return mine - tl >= (departures ? 172 : 88) + (isWet(w) ? 15 : 0) + (w.vis < 800 ? (departures ? 95 : 30) : 0); // in fog the beam area must stay free
 }
 /** Will the stand be free when the aircraft reaches it? If not, another stand is chosen. */
 function standReady(ctx: Ctx, s: TrafficState, f: Flight): boolean {

@@ -18,7 +18,7 @@ export const structuresPack: Pack = {
     }),
     { id: 'RWY-1', kind: 'runway', tag: '09/27', system: 'traffic', pos: [0, 0, 0], size: [RUNWAY.length, 0.3, RUNWAY.width], level: 'EXT' },
     ...TANKS.map((k): AssetDef => ({ id: k.id, kind: 'fueltank', tag: k.id.slice(3), system: 'fuel', pos: [k.x, 0, k.z], size: [k.r * 2, k.h, k.r * 2], level: 'EXT', feed: 'LV-FU' })),
-    area('POND-1', 'pond', '', 'water', POND), { ...area('SOL-1', 'solar', '', 'energy', SOLAR, 2.5), feed: 'LV-AF' }, area('CARPARK-1', 'carpark', '', 'cargo', CARPARK), area('GSE-1', 'gsepark', '', 'stands', GSE),
+    area('POND-1', 'pond', '', 'water', POND), { ...area('SOL-1', 'solar', '', 'energy', SOLAR, 2.5), feed: 'LV-AF' }, area('CARPARK-1', 'carpark', '', 'landside', CARPARK), area('GSE-1', 'gsepark', '', 'stands', GSE),
     ...CIRCUITS.map((c, i): AssetDef => ({ id: `CCR-${c.id}`, kind: 'ccr', tag: c.id, system: 'agl', pos: [-497 + (i % 10) * 4, 0, i < 10 ? 634 : 644], size: [2, 2, 1.2], level: 'EXT', feed: c.changeover === 1 ? 'UPS-AF' : 'LV-AF', kw: 8, controller: 'ALCMS-1' })),
   ],
   points: [...CIRCUITS.flatMap((c) => [pt(`CCR-${c.id}`, 'amps', 'A', { trend: true, digits: 1 }), pt(`CCR-${c.id}`, 'insulation', 'MΩ', { digits: 1, tech: 2 }), pt(`CCR-${c.id}`, 'lampsout', '%', { digits: 1, source: 'calculated' })]), pt('SOL-1', 'kw', 'kW', { digits: 0, trend: true })],

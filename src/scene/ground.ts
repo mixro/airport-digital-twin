@@ -60,6 +60,7 @@ export function buildGround(): Ground {
   const RD = '#596064';
   as.rect(CARPARK.x0, CARPARK.z0, CARPARK.x1, CARPARK.z1, '#666d71');
   as.rect(-200, 690, 200, 712, RD); as.ribbon([[-200, 701], [-230, 740], [-230, 930], [0, 955], [230, 930], [230, 740], [200, 701]], 12, RD); as.ribbon([[-1600, 960], [1600, 960]], 15, RD); as.ribbon([[750, 960], [750, 505]], 11, RD); as.ribbon([[290, 700], [290, 955]], 8, RD);
+  for (const s of [-1, 1]) as.ribbon([[s * 230, 744], [s * 256, 716], [s * 262, 697]], 10, RD); as.rect(-146, 712, -92, 719.4, RD); as.rect(84, 712, 156, 719.4, RD); as.rect(-6, 712, 7, 760, RD);
   as.ribbon([[-700, 640], [-700, 905]], 8, RD); as.ribbon([[-420, 670], [-420, 955]], 7, RD); as.ribbon([[-930, 540], [-930, 905], [-420, 905]], 8, RD); as.rect(640, 500, 860, 530, RD);
   as.ribbon([[0, -205], [0, -20]], 14, TW); as.ribbon([[-1500, -205], [1500, -205]], 6, RD);
   for (const [a, b] of ROAD_EDGES) { const p = ROAD_NODES[a]!, q = ROAD_NODES[b]!; as.ribbon([p, q], 8, '#71787c'); }

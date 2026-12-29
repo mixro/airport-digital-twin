@@ -9,7 +9,12 @@ import { hms, utcHms } from '@/engine/time';
 import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
+import { useEventSound } from './sound';
+import { SimBar } from './components/simbar';
+import { GlossCard } from './components/rich';
+import { ShiftTalk } from './components/shift';
 import { LessonPlayer } from './components/lesson';
+import { useAlarmCount } from './components/status';
 import { WhyDialog } from './components/why';
 import { TraceDialog } from './components/trace';
 import './components/panels';
@@ -69,8 +74,8 @@ function NavItems({ icons, onPick }: { icons: boolean; onPick?: () => void }) {
 export function Shell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const { theme, role, level, navIcons, big, set } = usePrefs();
-  const alarms = useTwin((s) => s.snap?.alarms.filter((a) => a.active && !a.acked).length ?? 0);
-  const worst = useTwin((s) => Math.min(9, ...(s.snap?.alarms.filter((a) => a.active && !a.acked).map((a) => a.prio) ?? [])));
+  const { active: alarms, worst } = useAlarmCount();
+  useEventSound();
   const slow = useTwin((s) => (s.snap && s.snap.speed > 0 && s.snap.realSpeed < s.snap.speed * 0.8 ? s.snap.realSpeed : 0));
   const toasts = useTwin((s) => s.toasts);
   const loc = useLocation();
@@ -89,13 +94,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-accent focus:p-2 focus:text-on-accent">{t('nav.skip')}</a>
       <header className="noprint relative z-30 flex min-h-14 items-center gap-2 border-b border-line bg-panel px-2 md:gap-4 md:px-4">
         <button className="btn border-transparent px-2 md:hidden" aria-label={t('nav.menu')} onClick={() => setDrawer(true)}><Menu size={22} aria-hidden /></button>
-        <div className="min-w-0 leading-tight"><b className="hidden truncate sm:inline">{t('app.name')} </b><b className="text-accent">{t('app.code')}</b><div className="hidden text-xs text-muted lg:block">{t('app.sim')}</div></div>
+        <div className="brand min-w-0 leading-tight"><b className="hidden truncate sm:inline">{t('app.name')} </b><b className="text-accent">{t('app.code')}</b><div className="hidden text-xs text-muted lg:block">{t('app.sim')}</div></div>
         <Clock />
         {slow > 0 && <span className="hidden text-sm text-warn lg:inline">⚠ {t('speed.slow', { v: fmt(slow, 0) })}</span>}
         <div className="ml-auto flex items-center gap-2">
           <div className="hidden 2xl:block"><SpeedButtons /></div>
           <SpeedMenu />
-          <NavLink to="/alarms" className="flex min-h-9 items-center gap-1 rounded px-2 hover:bg-panel2" aria-label={`${t('top.alarms')}: ${alarms}`}>
+          <NavLink to="/alarms" data-header-alarms={alarms} className="flex min-h-9 items-center gap-1 rounded px-2 hover:bg-panel2" aria-label={`${t('top.alarms')}: ${alarms}`}>
             {alarms === 0 ? <><BellRing size={18} aria-hidden /><span className="font-semibold">0</span></> : <Status tone={worst === 1 ? 'crit' : worst === 2 ? 'warn' : 'info'}>{alarms}</Status>}
           </NavLink>
           <select className="field hidden text-sm lg:block" aria-label={t('top.level')} value={level} onChange={(e) => set({ level: Number(e.target.value) as Level })}>{[1, 2, 3].map((l) => <option key={l} value={l}>{t(`level.${l}`)}</option>)}</select>
@@ -103,7 +108,9 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="btn border-transparent px-2" aria-label={t('top.theme')} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}</button>
         </div>
       </header>
+      <SimBar />
       <div className="flex min-h-0 flex-1 max-md:flex-col">
+        <ShiftTalk />
         <LessonPlayer />
         <nav aria-label={t('nav.main')} className={`noprint hidden shrink-0 overflow-y-auto border-r border-line bg-panel py-2 md:block ${navIcons ? 'w-14' : 'w-56'}`}>
           <button className="mx-2 mb-1 flex min-h-9 items-center gap-2 rounded px-2 text-sm hover:bg-panel2" onClick={() => set({ navIcons: !navIcons })} aria-label={t(navIcons ? 'nav.grow' : 'nav.shrink')}>{navIcons ? <PanelLeftOpen size={18} aria-hidden /> : <><PanelLeftClose size={18} aria-hidden />{t('nav.shrink')}</>}</button>
@@ -119,6 +126,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
         <button className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-line text-xs" onClick={() => setDrawer(true)}><Menu size={20} aria-hidden />{t('nav.more')}</button>
       </nav>
+      <GlossCard />
       {drawer && (
         <div className="fixed inset-0 z-50 flex md:hidden" role="dialog" aria-modal="true" aria-label={t('nav.menu')}>
           <div className="w-72 max-w-[85vw] overflow-y-auto bg-panel py-2">

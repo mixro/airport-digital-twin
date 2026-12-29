@@ -10,6 +10,8 @@ import { LEVELS, ROOMS, RUNWAY, type Level } from '@/seed/site';
 import { buildGround, type Ground } from './ground';
 import { buildBuildings, buildingAt, type Buildings } from './buildings';
 import { AirfieldLamps } from './lamps';
+import type { LandsideState } from '@/engine/systems/landside';
+import { LAND } from '@/seed/landside';
 import { Extras } from './extras';
 import { Sky } from './sky';
 import { CameraRig, type View } from './cameras';
@@ -30,6 +32,7 @@ const amps2light = (a: number) => { if (a < 2.4) return 0; const S = STEP_AMPS, 
 export class World {
   readonly scene = new THREE.Scene();
   readonly rig = new CameraRig();
+  readonly eye = new THREE.Vector3(); // place of the camera, for the sound
   readonly show: Record<string, boolean> = { status: true, labels: true };
   readonly layers: SceneLayer[];
   labels: Label[] = [];
@@ -73,9 +76,10 @@ export class World {
     this.last = now;
     const sel = this.item(this.selected);
     this.rig.follow = sel ? _v.set(sel.x, sel.y, sel.z) : null; if (sel) this.rig.followYaw = sel.yaw;
-    this.rig.update(dt, cam);
-    const g = this.rig.state, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
-    const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || ((g.view === 'overview' || g.view === 'follow') && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;
+    this.rig.update(dt, cam); this.eye.copy(cam.position);
+    // Who follows a person inside a building sees that floor open, like in the inside view.
+    const rig = this.rig.state, g = rig.view === 'follow' && sel?.indoor ? { ...rig, view: 'inside' as View, level: sel.indoor } : rig, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
+    const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || (g.view === 'overview' && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;
     if (key !== this.modeKey) {
       this.modeKey = key;
       this.build.mode(g.view === 'inside' ? 'open' : g.view === 'xray' || g.view === 'under' || open ? 'xray' : g.view === 'walk' ? 'glass' : 'solid', g.level, g.view === 'tower');
@@ -88,7 +92,7 @@ export class World {
     this.wetness += (Math.min(1, w.rain / 4) - this.wetness) * Math.min(1, dt * 0.6); this.ground.wet(this.wetness);
     const night = 1 - this.sky.day, dark = Math.max(night, THREE.MathUtils.clamp((w.cloud - 0.8) * 1.5, 0, 0.3));
     this.build.night(dark); { const en = snap.mods.energy as EnergyState | undefined; powerLights((b) => snap.supply[b]?.on !== false, en && ((z) => en.light[z]! / 100), this.sky.day); }
-    this.extras.update({ dir: w.windDir, kt: w.windKt }, dark, 0.35 + 0.35 * this.sky.day, now / 1000);
+    this.extras.update({ dir: w.windDir, kt: w.windKt }, dark, ((snap.mods.landside as LandsideState | undefined)?.park ?? 600) / LAND.park, now / 1000);
     const lv: Record<string, { light: number; failed: number }> = {};
     for (const c of CIRCUITS) lv[c.id] = { light: amps2light(agl.c[c.id]?.amps ?? 0), failed: agl.c[c.id]?.failed ?? 0 };
     this.lamps.set(lv, w.vis, this.sky.day, height, agl.bars);

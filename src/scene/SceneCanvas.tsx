@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { World } from './world';
 import { simClock, useTwin } from '@/twin/store';
 import { usePrefs } from '@/twin/prefs';
+import { t } from '@/i18n';
 import { nameOf } from '@/app/components/ui';
 
 export const stats = { fps: 0, calls: 0, tris: 0, geometries: 0, textures: 0 };
@@ -73,10 +74,13 @@ function drawLabels(world: World, cam: THREE.PerspectiveCamera, w: number, h: nu
   for (let i = n; i < pool.length; i++) pool[i]!.style.display = 'none';
 }
 
+const HAS_GL = (() => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } })();
+
 export function SceneCanvas({ world, label }: { world: World; label: string }) {
   const labels = useRef<HTMLDivElement>(null);
+  if (!HAS_GL) return <div className="absolute inset-0 flex items-center justify-center p-6 pl-20" role="status"><div className="max-w-md rounded-lg border border-line bg-panel p-4"><h2 className="font-semibold">{t('d3.noGl')}</h2><p className="mt-1 text-muted">{t('d3.noGlT')}</p></div></div>;
   return (
-    <div className="absolute inset-0 touch-none overflow-hidden" role="img" aria-label={label}>
+    <div className="absolute inset-0 touch-none overflow-hidden" role="group" aria-label={label}>
       <Canvas shadows="percentage" dpr={1} gl={{ antialias: true, powerPreference: 'high-performance' }} camera={{ fov: 45, near: 1, far: 16000, position: [300, 400, 1100] }} onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}>
         <Driver world={world} labels={labels} />
       </Canvas>

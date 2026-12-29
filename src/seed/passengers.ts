@@ -49,11 +49,12 @@ export const paxPack: Pack = {
     pt('FIDS-1', 'age', 's', { source: 'calculated', digits: 0 }), pt('LNK-AODB', 'link', '', { type: 'DI' }),
   ],
   alarms: [
-    { code: 'PX_QUEUE', prio: 3, system: 'pax', delay: 120 }, { code: 'PX_CROWD', prio: 2, system: 'pax', delay: 60 }, { code: 'PX_RISK', prio: 2, system: 'pax', delay: 60 },
-    { code: 'PX_LANE', prio: 3, system: 'pax', delay: 5 }, { code: 'PX_FIDS', prio: 2, system: 'pax', delay: 30 }, { code: 'PX_LINK', prio: 2, system: 'pax', delay: 5 },
+    { code: 'PX_QUEUE', prio: 3, system: 'pax', delay: 120, hold: 600 }, { code: 'PX_CROWD', prio: 2, system: 'pax', delay: 60 }, { code: 'PX_RISK', prio: 2, system: 'pax', delay: 60 },
+    { code: 'PX_LANE', prio: 3, system: 'pax', delay: 5 }, { code: 'PX_FIDS', prio: 2, system: 'pax', delay: 30 }, { code: 'PX_STAFF', prio: 3, system: 'pax' }, { code: 'PX_LINK', prio: 2, system: 'pax', delay: 5 },
   ],
   faults: [
     { type: 'lane_down', system: 'pax', kinds: ['seclane', 'transfer'], alarm: 'PX_LANE' }, { type: 'egates_down', system: 'pax', kinds: ['passport'], alarm: 'PX_LANE' },
+    { type: 'staff_short', system: 'pax', kinds: ['security'], alarm: 'PX_STAFF', severity: true },
     { type: 'link_down', system: 'pax', kinds: ['dblink'], alarm: 'PX_LINK' }, { type: 'system_slow', system: 'pax', kinds: ['checkin'] },
   ],
 };

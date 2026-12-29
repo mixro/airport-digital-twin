@@ -37,3 +37,13 @@ test('the 3D airport loads fast, uses few draw calls and frees its memory', asyn
   expect(seen[1]!).toBeLessThan(seen[0]! * 1.35 + 10);
   expect(errors).toEqual([]);
 });
+
+test('a browser without WebGL gets a clear message and the list', async ({ page }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k.startsWith('webgl') ? null : get.call(this, k as '2d', ...a as []); } as typeof get; });
+  await page.goto('/3d?fresh');
+  await expect(page.getByText('This browser cannot show the 3D picture')).toBeVisible();
+  await page.getByRole('button', { name: 'List' }).click();
+  await expect(page.getByRole('dialog', { name: 'All equipment and places' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

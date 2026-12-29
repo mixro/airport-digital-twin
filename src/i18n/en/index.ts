@@ -8,6 +8,12 @@ import { power } from './power';
 import { safety } from './safety';
 import { building } from './building';
 import { digital } from './digital';
+import { operations } from './operations';
 import { lessons } from './lessons';
+import { scenarios } from './scenarios';
+import { quiz } from './quiz';
+import { exercises } from './exercises';
+import { learning } from './learning';
+import { glossary } from './glossary';
 
-export const en: Record<string, string> = { ...ui, ...core, ...places, ...scene, ...traffic, ...people, ...power, ...safety, ...building, ...digital, ...lessons };
+export const en: Record<string, string> = { ...ui, ...core, ...places, ...scene, ...traffic, ...people, ...power, ...safety, ...building, ...digital, ...operations, ...lessons, ...scenarios, ...quiz, ...exercises, ...learning, ...glossary };

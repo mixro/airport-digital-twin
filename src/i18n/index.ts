@@ -30,6 +30,7 @@ export function eventText(e: SimEvent, nameOf: (id: string) => string): string {
   if (typeof d.kind === 'string' && has(`inc.${d.kind}`)) d.inc = t(`inc.${d.kind}`);
   if (typeof d.kind === 'string' && has(`upd.${d.kind}`)) d.upd = t(`upd.${d.kind}`);
   if (typeof d.found === 'string') d.found = t(`found.${d.found}`);
+  if (typeof d.part === 'string') d.part = t(`mt.part.${d.part}`);
   if (typeof d.team === 'string') d.team = t(`team.${d.team}`);
   const asset = e.asset ? nameOf(e.asset) : '';
   return t(`ev.${e.type}`, { asset, ...d }).replace(/\s+([.,])/g, '$1').trim();

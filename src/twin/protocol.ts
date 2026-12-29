@@ -1,3 +1,4 @@
+import type { Debrief, RunSpec, RunState } from '@/learn/run';
 import type { AlarmState, Command, CommandResult, ControlState, FaultState, PointValue, SimEvent, StartConfig, Supply } from '@/engine/types';
 
 export interface TwinSnapshot {
@@ -15,19 +16,26 @@ export interface TwinSnapshot {
   resetEvents: boolean;
   mods: Record<string, unknown>;
   snapTimes: number[];
+  run?: RunView;
 }
+/** The running scenario without its long lists. */
+export type RunView = Omit<RunState, 'samples' | 'see' | 'base' | 'replay'> & { replaying: boolean; now: number[]; jump: boolean };
 
 export type Query =
   | { q: 'trend'; ids: string[]; from?: number }
   | { q: 'chain'; id: number }
   | { q: 'events'; asset?: string; kind?: string; limit: number }
   | { q: 'export' }
+  | { q: 'run' }
   | { q: 'mod'; mod: string; name: string; arg?: string | number };
 export type Control =
   | { op: 'speed'; speed: number }
   | { op: 'step'; seconds: number }
   | { op: 'reset'; cfg: StartConfig }
-  | { op: 'rewind'; t: number }
+  | { op: 'rewind'; t: number; again?: boolean }
+  | { op: 'run'; cfg: StartConfig; spec: RunSpec; speed: number }
+  | { op: 'next' } | { op: 'finish' } | { op: 'leave' }
+  | { op: 'mode'; mode: RunSpec['mode'] }
   | { op: 'import'; json: string };
 
 export type ToWorker =
@@ -40,6 +48,7 @@ export type FromWorker =
   | { k: 'reply'; n: number; r: unknown }
   | { k: 'error'; message: string };
 
+export interface RunReport { samples: number[][]; see: number[][]; debrief: Debrief; end: number }
 /** The only door between the screens and a twin. A real server can implement it later. */
 export interface TwinSource {
   subscribe(fn: (s: TwinSnapshot) => void): () => void;

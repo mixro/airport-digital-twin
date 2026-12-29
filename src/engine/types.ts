@@ -6,7 +6,7 @@ export type Source = 'simulated' | 'calculated' | 'manual';
 export type PointType = 'AI' | 'AO' | 'DI' | 'DO' | 'AV';
 export type SystemId =
   | 'traffic' | 'agl' | 'navaids' | 'stands' | 'pax' | 'baggage' | 'fuel' | 'electrical' | 'hvac' | 'water'
-  | 'fire' | 'rescue' | 'security' | 'lifts' | 'it' | 'energy' | 'cargo' | 'weather' | 'core';
+  | 'fire' | 'rescue' | 'security' | 'lifts' | 'it' | 'energy' | 'cargo' | 'landside' | 'weather' | 'core';
 export type LoadClass = 'nobreak' | 'short' | 'essential' | 'normal';
 export type Role = 'admin' | 'duty' | 'engineer' | 'ground' | 'terminal' | 'student' | 'viewer';
 export type Priority = 1 | 2 | 3 | 4; // critical, high, medium, low
@@ -76,6 +76,7 @@ export interface FaultState {
   active: boolean;
   hidden: boolean; // an exercise fault: never shown by name
   quiet: boolean; // raises no alarm of its own
+  work?: boolean; // no fault: the machine is switched off for planned work
   ev?: number;
 }
 

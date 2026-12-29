@@ -16,7 +16,11 @@ import { lifts } from './systems/lifts';
 import { hvac } from './systems/hvac';
 import { utility } from './systems/utility';
 import { security } from './systems/security';
+import { cargo } from './systems/cargo';
+import { landside } from './systems/landside';
+import { maint } from './systems/maint';
+import { records } from './systems/records';
 import { energy } from './systems/energy';
 
 /** The order matters: supply first, then the systems that need it. */
-export const MODULES: Module[] = [weather, supply, it, agl, navaids, water, traffic, stands, fuel, pax, baggage, fire, rescue, lifts, security, utility, hvac, energy] as Module[];
+export const MODULES: Module[] = [weather, supply, it, agl, navaids, water, traffic, stands, fuel, pax, baggage, fire, rescue, lifts, security, utility, hvac, cargo, landside, maint, energy, records] as Module[];
