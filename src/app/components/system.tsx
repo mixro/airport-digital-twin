@@ -1,3 +1,4 @@
+import { reveal } from '../phone';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Box as Cube } from 'lucide-react';
@@ -25,6 +26,8 @@ export function Pick({ id, label, children }: { id: string; label?: string; chil
 /** Values, controls and faults of the equipment that the student chose in the diagram. */
 export function Selected({ systems, first, className }: { systems: SystemId[]; first: string; className?: string }) {
   const sel = useTwin((s) => s.selected), a = REGISTRY.assets.get(sel ?? ''), id = a && systems.includes(a.system) ? a.id : first;
+  const old = useRef(sel);
+  useEffect(() => { if (old.current !== sel && sel === id) reveal('selected'); old.current = sel; }, [sel, id]);
   return (
     <Section id="selected" title={nameOf(id)} {...(className ? { className } : {})} tools={<Link className="btn text-sm" to={`/3d?asset=${id}`} onClick={() => useTwin.getState().select(id)}><Cube size={16} aria-hidden />{t('sys.in3d')}</Link>}>
       <p className="mb-2 text-sm text-muted">{t('sys.pick')}</p><AssetPanel id={id} /><Faults id={id} />

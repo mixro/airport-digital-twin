@@ -24,7 +24,7 @@ const Site = memo(function Site() { return <g><rect x={X(-1840)} y={Z(-420)} wid
 export function SecurityMap() {
   const s = useSecurity(), sel = useTwin((x) => x.selected); if (!s) return null; const call = (id: string) => Object.values(s.calls).find((c) => c.place === id);
   return (
-    <div><Diagram w={1120} h={452} label={t('sc.map')}><Site />
+    <div><Diagram w={1120} h={452} label={t('sc.map')} middle><Site />
       {FENCES.map((f) => { const c = call(f.id), [a, b] = FENCE_X[f.id]!; return <Pick key={f.id} id={f.id}><path d={`M${X(a)} ${Z(f.z)}H${X(b)}`} stroke="transparent" strokeWidth={26} /><path d={`M${X(a) + 2} ${Z(f.z)}H${X(b) - 2}`} stroke={c ? 'var(--crit)' : sel === f.id ? 'var(--accent)' : 'var(--ink)'} strokeWidth={c || sel === f.id ? 6 : 3} strokeDasharray="8 3" />{c && <text x={X(f.x)} y={Z(f.z) + (f.z < 0 ? 22 : -10)} textAnchor="middle" fontSize={16} fontWeight={700} fill="var(--crit)">⚠ {nameOf(f.id)}</text>}</Pick>; })}
       {VGATES.map((g) => <Pick key={g.id} id={g.id}><rect x={X(g.x) - 34} y={Z(g.z) - 16} width={68} height={30} rx={5} fill="var(--panel)" stroke={sel === g.id ? 'var(--accent)' : 'var(--ink)'} strokeWidth={sel === g.id ? 3.5 : 1.5} /><text x={X(g.x)} y={Z(g.z) + 5} textAnchor="middle" fontSize={15}>{g.id}: {s.gate[g.id]!.q.length}</text></Pick>)}
       {CAMERAS.filter((c) => c.level === 'EXT').map((c) => <Pick key={c.id} id={c.id}><circle cx={X(c.pos[0])} cy={Z(c.pos[2]) + (c.pos[2] > 900 ? -28 : 0)} r={14} fill="transparent" /><path d={`M${X(c.pos[0]) - 8} ${Z(c.pos[2]) - (c.pos[2] > 900 ? 33 : 5)}h11v3l6-4v11l-6-4v3h-11Z`} fill={sel === c.id ? 'var(--accent)' : 'var(--muted)'} /></Pick>)}

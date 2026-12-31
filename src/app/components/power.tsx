@@ -113,7 +113,7 @@ export function BoardTable() {
   const s = usePower(), supply = useTwin((x) => x.snap?.supply), pts = useTwin((x) => x.snap?.points), select = useTwin((x) => x.select);
   if (!s) return null;
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="group" aria-label={t('el.boards')}><table className="w-full min-w-[34rem] text-sm"><thead className="text-left text-muted"><tr><TH>{t('el.boards')}</TH><TH>{t('el.cls')}</TH><TH>{t('el.state')}</TH><TH>{t('el.by')}</TH><TH>{t('el.load')}</TH></tr></thead>
+    <div className="overflow-x-auto max-sm:max-h-[28rem] max-sm:overflow-y-auto" tabIndex={0} role="group" aria-label={t('el.boards')}><table className="cards w-full text-sm sm:min-w-[34rem]"><thead className="text-left text-muted"><tr><TH>{t('el.boards')}</TH><TH>{t('el.cls')}</TH><TH>{t('el.state')}</TH><TH>{t('el.by')}</TH><TH>{t('el.load')}</TH></tr></thead>
       <tbody>{BOARDS.map((b) => { const w = s.sw[b.id]!, on = supply?.[b.id]?.on; return <tr key={b.id}><td className="cell"><button className="text-left underline" onClick={() => select(b.id)}>{nameOf(b.id)}</button></td><td className="cell">{t(`el.cls.${b.cls}`)}{b.gridOnly && <span className="text-muted">, {t('el.gridOnly')}</span>}</td>
         <td className="cell"><Status tone={on ? 'ok' : w.trip ? 'crit' : 'warn'}>{t(on ? 'el.on' : w.trip ? 'el.tripped' : w.shed ? 'el.shed' : 'el.off')}</Status></td><td className="cell">{t(`el.src.${sourceOf(s, b.id)}`)}</td><td className="cell">{fmt(pts?.[`${b.id}.kw`]?.v ?? 0, 0)} kW</td></tr>; })}</tbody></table></div>
   );

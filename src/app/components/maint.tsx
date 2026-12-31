@@ -53,7 +53,7 @@ export function DueList() {
       <div className="max-h-[26rem] overflow-auto" tabIndex={0}><ul>{list.map((a) => { const v = dueShare(s, a), w = s.wo.find((x) => x.asset === a.id && x.st !== 'done'); return (
         <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1.5" data-due={a.id}>
           <span className="w-52"><AssetLink id={a.id} /></span><span className="h-2.5 min-w-20 flex-1 rounded bg-panel2"><span className="block h-2.5 rounded" style={{ width: `${Math.min(100, v * 100)}%`, background: v > 0.9 ? 'var(--warn)' : 'var(--s1)' }} /></span>
-          <span className="w-32 text-right whitespace-nowrap">{t('mt.of', { a: fmt(s.h[a.id]!, 0), b: fmt(PLAN[a.kind]!.every, 0) })}</span>{w ? <JobState w={w} /> : <CmdButton type="wo.new" target={a.id} args={{ plan: true }}>{t('mt.plan')}</CmdButton>}
+          <span className="w-32 text-right whitespace-nowrap max-sm:mr-auto max-sm:w-auto max-sm:text-left">{t('mt.of', { a: fmt(s.h[a.id]!, 0), b: fmt(PLAN[a.kind]!.every, 0) })}</span>{w ? <JobState w={w} /> : <CmdButton type="wo.new" target={a.id} args={{ plan: true }}>{t('mt.plan')}</CmdButton>}
         </li>); })}</ul></div>
     </div>
   );

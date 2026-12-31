@@ -9,6 +9,7 @@ import { FZONE } from '@/seed/fire';
 import { BUILDINGS, RUNWAY, STAND, STANDS, TAXI_EDGES, TAXI_NODE } from '@/seed/site';
 import { send, useMod, useTwin } from '@/twin/store';
 import { t } from '@/i18n';
+import { usePhone } from '../phone';
 import { ASSET_PANELS, CmdButton } from './asset';
 import { useWidth } from './chart';
 import { Diagram } from './diagram';
@@ -28,10 +29,10 @@ export function unitState(s: RescueState, id: string, out: boolean): { key: Unit
 const isOut = (id: string) => (s: ReturnType<typeof useTwin.getState>) => !!s.snap?.faults.some((f) => f.active && f.target === id && f.type === 'rff_out');
 /** Runway, stands and the four vehicles. */
 export function RescueMap() {
-  const s = useRescue(), tr = useMod<TrafficState>('traffic'), now = useTwin((x) => x.snap?.t ?? 0), sel = useTwin((x) => x.selected), faults = useTwin((x) => x.snap!.faults), [box, w] = useWidth<HTMLDivElement>(); if (!s || !tr) return null;
-  const W = 3900, H = 1010, fs = Math.min(100, (W / w) * 13), k = Math.min(3.2, Math.max(1.2, W / w / 3));
+  const s = useRescue(), tr = useMod<TrafficState>('traffic'), now = useTwin((x) => x.snap?.t ?? 0), sel = useTwin((x) => x.selected), faults = useTwin((x) => x.snap!.faults), [box, w] = useWidth<HTMLDivElement>(), zoom = usePhone() ? 2 : 1, px = w * zoom; if (!s || !tr) return null;
+  const W = 3900, H = 1010, fs = Math.min(100, (W / px) * 13), k = Math.min(3.2, Math.max(1.2, W / px / 3));
   return (
-    <div ref={box}><Diagram w={W} h={H} label={t('re.map')} height={460}><g transform="translate(1950 300)">
+    <div ref={box}><Diagram w={W} h={H} label={t('re.map')} height={460} start={zoom} middle><g transform="translate(1950 300)">
       <rect x={-RUNWAY.half} y={-22} width={RUNWAY.length} height={45} fill="var(--off)" opacity={0.55} stroke={tr.rwy.closedBy ? 'var(--crit)' : undefined} strokeWidth={14} />
       {TAXI_EDGES.map((e) => { const a = TAXI_NODE.get(e.a)!, b = TAXI_NODE.get(e.b)!; return <line key={e.id} x1={a.x} y1={a.z} x2={b.x} y2={b.z} stroke="var(--line)" strokeWidth={13} />; })}
       {BUILDINGS.map((b) => <rect key={b.id} x={b.x0} y={b.z0} width={b.x1 - b.x0} height={b.z1 - b.z0} fill={b.id === 'BLD-FS' ? 'var(--s2)' : 'var(--panel2)'} stroke="var(--line)" strokeWidth={5} />)}

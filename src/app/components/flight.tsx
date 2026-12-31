@@ -105,7 +105,7 @@ export function TurnGantt({ f }: { f: Flight }) {
 export function FlightFacts({ f }: { f: Flight }) {
   const now = useTwin((s) => s.snap!.t), T = TYPES[f.type]!, row = (k: string, v: React.ReactNode) => <div className="contents"><dt className="text-muted">{t(k)}</dt><dd>{v}</dd></div>;
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm max-md:grid-cols-[7.5rem_1fr]">
       {row('fl.airline', AIRLINE.get(f.airline)!.name)}{row('fl.type', `${t(`type.${f.type}`)}, ${t(`wake.${T.wake}`)}`)}{row('fl.reg', f.reg)}
       {row('fl.arr', `${f.arrNo}, ${cityName(f.from)}, ${hm(f.sta)}`)}{row('fl.dep', `${f.depNo}, ${cityName(f.to)}, ${hm(f.std)}`)}
       {row('fl.stand', f.stand)}{!f.cargo && row('fl.pax', t('fl.paxv', { in: f.paxIn, out: f.paxOut }))}

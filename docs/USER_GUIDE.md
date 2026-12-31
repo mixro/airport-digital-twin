@@ -10,7 +10,14 @@ This guide is for students and instructors. The airport is not real and all data
 4. Click an aircraft, a machine or a room. A panel shows its state, its supply and its controls.
 5. Open the **Learning Center** and do the lesson "Run a normal day".
 
-On a phone, the main pages are at the bottom. Press **More** for all the others.
+### On a phone
+
+- The bar at the bottom shows all pages. Swipe it, or press **More** for the full menu.
+- Diagrams are larger than the screen, so that you can read them. Swipe to move, pinch to zoom. The button with the corners shows the whole diagram.
+- **Full view** uses the whole screen. It is best when the phone lies on its side.
+- When you tap a part of a diagram, the page moves to its values and controls.
+- The two arrow buttons next to the page title close and open all sections.
+- Add the site to your home screen to use it like an app.
 
 ## 2. The parts of the screen
 

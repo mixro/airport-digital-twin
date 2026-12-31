@@ -10,6 +10,8 @@ import { ROLES } from '@/seed/permissions';
 import type { Role } from '@/engine/types';
 import { fmt, Status } from './components/ui';
 import { useEventSound } from './sound';
+import { useCardLabels, useLow } from './phone';
+import { showInRow } from './components/tabs';
 import { SimBar } from './components/simbar';
 import { GlossCard } from './components/rich';
 import { ShiftTalk } from './components/shift';
@@ -25,7 +27,7 @@ const setSpeed = (speed: number) => { if (speed > 0) lastSpeed = speed; void con
 
 function SpeedButtons({ wrap }: { wrap?: boolean }) {
   const speed = useTwin((s) => s.snap?.speed ?? 0);
-  const b = 'min-h-9 min-w-9 rounded border border-line px-2 text-sm font-semibold';
+  const b = 'min-h-9 min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded border border-line px-2 text-sm font-semibold';
   return (
     <div role="group" aria-label={t('speed.label')} className={`flex gap-1 ${wrap ? 'flex-wrap' : ''}`}>
       <button className={`${b} flex items-center`} aria-label={t(speed === 0 ? 'speed.run' : 'speed.pause')} onClick={() => setSpeed(speed === 0 ? lastSpeed : 0)}>{speed === 0 ? <Play size={16} aria-hidden /> : <Pause size={16} aria-hidden />}</button>
@@ -52,7 +54,7 @@ function SpeedMenu() {
   return (
     <div className="relative 2xl:hidden" ref={ref}>
       <button className="btn btn-on text-sm" aria-expanded={open} aria-label={`${t('speed.label')} ${speed === 0 ? t('speed.pause') : `×${speed}`}`} onClick={() => setOpen(!open)}><CircleGauge size={16} aria-hidden />{speed === 0 ? <Pause size={14} aria-hidden /> : `×${speed}`}</button>
-      {open && <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg border border-line bg-panel p-3 shadow-xl"><SpeedButtons wrap /><div className="mt-2 text-sm text-muted">{hms(time)} {t('clock.local')}<br />{utcHms(time)} {t('clock.utc')}</div></div>}
+      {open && <div className="absolute right-0 z-40 mt-2 w-60 rounded-lg pointer-coarse:w-[17rem] border border-line bg-panel p-3 shadow-xl"><SpeedButtons wrap /><div className="mt-2 text-sm text-muted">{hms(time)} {t('clock.local')}<br />{utcHms(time)} {t('clock.utc')}</div></div>}
     </div>
   );
 }
@@ -75,13 +77,14 @@ export function Shell({ children }: { children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
   const { theme, role, level, navIcons, big, set } = usePrefs();
   const { active: alarms, worst } = useAlarmCount();
-  useEventSound();
+  useEventSound(); useCardLabels();
+  const low = useLow(), icons = navIcons || low, bar = useRef<HTMLDivElement>(null);
   const slow = useTwin((s) => (s.snap && s.snap.speed > 0 && s.snap.realSpeed < s.snap.speed * 0.8 ? s.snap.realSpeed : 0));
   const toasts = useTwin((s) => s.toasts);
   const loc = useLocation();
   const main = useRef<HTMLElement>(null);
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.big = big ? '1' : ''; }, [theme, big]);
-  useEffect(() => { main.current?.scrollTo(0, 0); }, [loc.pathname]);
+  useEffect(() => { main.current?.scrollTo(0, 0); showInRow(bar.current, bar.current?.querySelector('[aria-current="page"]')); }, [loc.pathname]);
   useEffect(() => {
     if (!drawer) return;
     const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false); };
@@ -90,9 +93,9 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [drawer]);
   const wide = loc.pathname === '/3d';
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-accent focus:p-2 focus:text-on-accent">{t('nav.skip')}</a>
-      <header className="noprint relative z-30 flex min-h-14 items-center gap-2 border-b border-line bg-panel px-2 md:gap-4 md:px-4">
+      <header className="noprint relative z-30 flex min-h-14 pt-[env(safe-area-inset-top)] items-center gap-2 border-b border-line bg-panel px-2 md:gap-4 md:px-4">
         <button className="btn border-transparent px-2 md:hidden" aria-label={t('nav.menu')} onClick={() => setDrawer(true)}><Menu size={22} aria-hidden /></button>
         <div className="brand min-w-0 leading-tight"><b className="hidden truncate sm:inline">{t('app.name')} </b><b className="text-accent">{t('app.code')}</b><div className="hidden text-xs text-muted lg:block">{t('app.sim')}</div></div>
         <Clock />
@@ -112,17 +115,17 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 flex-1 max-md:flex-col">
         <ShiftTalk />
         <LessonPlayer />
-        <nav aria-label={t('nav.main')} className={`noprint hidden shrink-0 overflow-y-auto border-r border-line bg-panel py-2 md:block ${navIcons ? 'w-14' : 'w-56'}`}>
-          <button className="mx-2 mb-1 flex min-h-9 items-center gap-2 rounded px-2 text-sm hover:bg-panel2" onClick={() => set({ navIcons: !navIcons })} aria-label={t(navIcons ? 'nav.grow' : 'nav.shrink')}>{navIcons ? <PanelLeftOpen size={18} aria-hidden /> : <><PanelLeftClose size={18} aria-hidden />{t('nav.shrink')}</>}</button>
-          <NavItems icons={navIcons} />
+        <nav aria-label={t('nav.main')} className={`noprint hidden shrink-0 overflow-y-auto border-r border-line bg-panel py-2 md:block ${icons ? 'w-14' : 'w-56'}`}>
+          {!low && <button className="mx-2 mb-1 flex min-h-9 items-center gap-2 rounded px-2 text-sm hover:bg-panel2" onClick={() => set({ navIcons: !navIcons })} aria-label={t(navIcons ? 'nav.grow' : 'nav.shrink')}>{navIcons ? <PanelLeftOpen size={18} aria-hidden /> : <><PanelLeftClose size={18} aria-hidden />{t('nav.shrink')}</>}</button>}
+          <NavItems icons={icons} />
         </nav>
         <main id="main" ref={main} tabIndex={-1} className={`min-h-0 min-w-0 flex-1 outline-none ${wide ? 'relative overflow-hidden' : 'overflow-x-hidden overflow-y-auto'}`}>
           {wide ? children : <div className="flex min-h-full flex-col"><div className="flex-1">{children}</div><footer className="border-t border-line px-4 py-3 text-xs text-muted">{t('app.limits')}</footer></div>}
         </main>
       </div>
       <nav aria-label={t('nav.main')} className="noprint flex border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] md:hidden">
-        <div className="noscroll flex min-w-0 flex-1 overflow-x-auto">
-          {PAGES.map((p) => <NavLink key={p.id} to={p.path} end className={({ isActive }) => `flex min-h-14 min-w-[4.6rem] flex-col items-center justify-center gap-0.5 px-1 text-xs ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}><p.icon size={20} aria-hidden /><span className="whitespace-nowrap">{t(has(`short.${p.id}`) ? `short.${p.id}` : `page.${p.id}`)}</span></NavLink>)}
+        <div ref={bar} className="swipe noscroll flex min-w-0 flex-1 overflow-x-auto">
+          {PAGES.map((p) => <NavLink key={p.id} to={p.path} end className={({ isActive }) => `flex min-h-14 min-w-[4.1rem] flex-col items-center justify-center gap-0.5 px-1 text-xs ${isActive ? 'font-semibold text-accent' : 'text-muted'}`}><p.icon size={20} aria-hidden /><span className="whitespace-nowrap">{t(has(`short.${p.id}`) ? `short.${p.id}` : `page.${p.id}`)}</span></NavLink>)}
         </div>
         <button className="flex min-h-14 w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-line text-xs" onClick={() => setDrawer(true)}><Menu size={20} aria-hidden />{t('nav.more')}</button>
       </nav>

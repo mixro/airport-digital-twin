@@ -25,15 +25,15 @@ export function SimBar() {
   return (
     <section aria-label={t('sim.bar')} className="noprint relative z-20 border-b border-line bg-panel2 px-2 py-1.5 md:px-4" data-run={run.id} data-stage={run.stage} data-over={over ? 1 : 0}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <Link to="/sim" className="min-w-0 font-semibold text-accent underline underline-offset-2" title={t('sim.open')}>{t(`sc.${run.id}`)}</Link>
-        <span className="text-sm whitespace-nowrap">{over ? <Status tone="ok">{t('sim.over')}</Status> : <><b>{t(`sim.stage.${run.stage}`)}</b> · <span className="tabular-nums">{t('sim.minute', { a: min, b: len })}</span></>}</span>
+        <div className="min-w-0 max-md:flex-1 md:contents"><Link to="/sim" className="block min-w-0 truncate font-semibold text-accent underline underline-offset-2" title={t('sim.open')}>{t(`sc.${run.id}`)}</Link>
+        <span className="text-sm whitespace-nowrap">{over ? <Status tone="ok">{t('sim.over')}</Status> : <><b>{t(`sim.stage.${run.stage}`)}</b> · <span className="tabular-nums">{t('sim.minute', { a: min, b: len })}</span></>}</span></div>
         {(run.jump || run.replaying) && <span className="text-sm text-muted">{t(run.jump ? 'sim.jumping' : 'sim.replaying')}</span>}
-        <div className="flex flex-wrap items-center gap-1.5 max-md:order-last md:ml-auto" role="group" aria-label={t('sim.bar')}>
+        <div className="flex flex-wrap items-center gap-1.5 max-md:order-last max-md:basis-full md:ml-auto" role="group" aria-label={t('sim.bar')}>
           {!over && <button className={`${B} btn-on`} onClick={() => go(speed ? 0 : last)}>{speed ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}{t(speed ? 'sim.pause' : 'sim.run')}</button>}
           {!over && <button className={B} disabled={run.jump} onClick={() => void control({ op: 'next' })}><SkipForward size={16} aria-hidden />{t('sim.next')}</button>}
           {!over && <button className={B} onClick={() => void control({ op: 'finish' })}><Flag size={16} aria-hidden /><span className="max-sm:sr-only">{t('sim.finish')}</span></button>}
           <button className={B} onClick={() => void control({ op: 'run', cfg, spec: { id: run.id, mode: run.mode, kind: 'student', extras: run.extras }, speed: last })}><RotateCcw size={16} aria-hidden /><span className="max-sm:sr-only">{t('sim.reset')}</span></button>
-          {!over && <select className="field text-sm" aria-label={t('speed.label')} value={SPEEDS.includes(speed || last) ? speed || last : 20} onChange={(e) => { last = Number(e.target.value); if (speed) go(last); }}>{SPEEDS.map((s) => <option key={s} value={s}>×{s}</option>)}</select>}
+          {!over && <select className="field text-sm max-md:hidden" aria-label={t('speed.label')} value={SPEEDS.includes(speed || last) ? speed || last : 20} onChange={(e) => { last = Number(e.target.value); if (speed) go(last); }}>{SPEEDS.map((s) => <option key={s} value={s}>×{s}</option>)}</select>}
           {!over && <select className="field text-sm max-sm:hidden" aria-label={t('sim.mode')} value={run.mode} onChange={(e) => void control({ op: 'mode', mode: e.target.value as 'auto' })}>{['auto', 'guided'].map((m) => <option key={m} value={m}>{t(`sim.mode.${m}`)}</option>)}</select>}
         </div>
         <button className={`${B} px-2 max-md:ml-auto`} aria-label={t('sim.leave')} title={t('sim.leave')} onClick={() => void control({ op: 'leave' })}><X size={16} aria-hidden /></button>

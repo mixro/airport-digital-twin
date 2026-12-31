@@ -16,7 +16,7 @@ import type { Role } from '@/engine/types';
 function Rights() {
   return (
     <div className="text-sm"><p className="mb-2 text-muted">{t('ad.rightsHelp')}</p>
-      <div className="max-h-96 overflow-auto" tabIndex={0}><table><thead className="sticky top-0 bg-panel text-muted"><tr><th className="cell">{t('ad.command')}</th>{ROLES.map((r) => <th key={r} className="cell">{t(`role.${r}`)}</th>)}</tr></thead>
+      <div className="max-h-96 overflow-auto" tabIndex={0}><table className="stick text-sm"><thead className="sticky top-0 z-10 bg-panel text-muted"><tr><th className="cell">{t('ad.command')}</th>{ROLES.map((r) => <th key={r} className="cell">{t(`role.${r}`)}</th>)}</tr></thead>
         <tbody>{Object.entries(PERMISSIONS).map(([k, who]) => <tr key={k}><td className="cell first-letter:uppercase">{t(`cmd.${k}`)}</td>{ROLES.map((r) => <td key={r} className="cell">{who.includes(r) ? <b className="text-ok">{t('ad.yes')}</b> : <span className="text-muted">{t('ad.no')}</span>}</td>)}</tr>)}</tbody></table></div></div>
   );
 }

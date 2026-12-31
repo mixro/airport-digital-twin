@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Plus, Trash2 } from 'lucide-react';
+import { Tabs } from '../components/tabs';
 import { ShiftScore } from '../components/shift';
 import { EventTable } from '../components/events';
 import { Rich } from '../components/rich';
@@ -39,8 +40,8 @@ function Pick() {
     <Page id="sim">
       <p className="mb-3 max-w-prose text-sm text-muted">{t('sim.intro')}</p>
       <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Section id="pick" title={t('sim.pick')} tools={<input className="field w-44 text-sm" type="search" placeholder={t('sim.search')} aria-label={t('sim.search')} value={q} onChange={(e) => setQ(e.target.value)} />}>
-          <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={t('sim.pick')}>{['all', ...GROUPS_SC].map((x) => <button key={x} className={`btn text-sm ${g === x ? 'btn-on' : ''}`} aria-pressed={g === x} onClick={() => setG(x)}>{t(`sim.group.${x}`)}</button>)}</div>
+        <Section id="pick" title={t('sim.pick')} tools={<input className="field w-44 text-sm max-md:w-full" type="search" placeholder={t('sim.search')} aria-label={t('sim.search')} value={q} onChange={(e) => setQ(e.target.value)} />}>
+          <Tabs label={t('sim.pick')} value={g} className="mb-2">{['all', ...GROUPS_SC].map((x) => <button key={x} className={`btn text-sm ${g === x ? 'btn-on' : ''}`} aria-pressed={g === x} onClick={() => setG(x)}>{t(`sim.group.${x}`)}</button>)}</Tabs>
           <p className="mb-2 text-sm text-muted" aria-live="polite">{hit.length ? t('sim.count', { n: hit.length, m: SCENARIOS.length }) : t('sim.none')}</p>
           <ul className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">{hit.map((s) => (
             <li key={s.id}><button data-sc={s.id} aria-pressed={id === s.id} onClick={() => choose(s.id)} className={`flex h-full w-full flex-col items-start gap-1 rounded-lg border p-3 text-left ${id === s.id ? 'border-accent bg-panel2 outline outline-1 outline-accent' : 'border-line hover:border-accent'}`}>
@@ -60,7 +61,7 @@ function Setup({ s }: { s: Scenario }) {
   return (
     <Section id="setup" title={t(`sc.${s.id}`)}>
       <p className="mb-2">{t(`sc.${s.id}.about`)}</p>
-      <ol className="mb-3 space-y-1 text-sm">{([1, 2, 3] as const).map((k) => <li key={k} className="flex gap-2"><b className="w-24 shrink-0">{clock(s.hour + s.stages[k - 1]! / 60)} {t(`sim.stage.${k}`)}</b><span>{t(`sc.${s.id}.${k}`)}</span></li>)}</ol>
+      <ol className="mb-3 space-y-1 text-sm">{([1, 2, 3] as const).map((k) => <li key={k} className="flex gap-2"><b className="w-24 shrink-0 max-md:w-28">{clock(s.hour + s.stages[k - 1]! / 60)} {t(`sim.stage.${k}`)}</b><span>{t(`sc.${s.id}.${k}`)}</span></li>)}</ol>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Labeled label={t('sim.hour')}><select className="field" value={hour} onChange={(e) => setHour(Number(e.target.value))}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{clock(h)}</option>)}</select></Labeled>
         <Labeled label={t('sim.traffic')}><select className="field" value={traffic} onChange={(e) => setTraffic(Number(e.target.value))}>{[0.5, 0.75, 1, 1.2, 1.25, 1.5].map((x) => <option key={x} value={x}>{fmt(x * 100, 0)} %</option>)}</select></Labeled>
@@ -165,7 +166,7 @@ function Result({ run, s, report }: { run: RunView; s: Scenario; report: RunRepo
       <Section id="result" title={t('sim.result')}>
         {cut && <p className="mb-2 text-sm text-warn">{t('sim.early', { n })}</p>}
         {say && SHIFT.has(s.id) ? null : say ? <p className="mb-2 text-lg font-semibold"><Status tone={say === 'worse' ? 'warn' : say === 'none' ? 'info' : 'ok'}>{t(`sim.sum.${say}`)}</Status></p> : <p className="mb-2 text-sm" role="status">{t('sim.wait', { n: have, m: need })}</p>}
-        <div className="overflow-x-auto" tabIndex={0}><table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="cell" />{cols.map((k) => <th key={k} className="cell text-right">{t(`sim.col.${k === 'student' ? 'you' : k}`)}</th>)}<th className="cell text-right">{t('sim.col.diff')}</th></tr></thead>
+        <div className="overflow-x-auto" tabIndex={0}><table className="stick w-full text-sm"><thead><tr className="text-left text-muted"><th className="cell" />{cols.map((k) => <th key={k} className="cell text-right">{t(`sim.col.${k === 'student' ? 'you' : k}`)}</th>)}<th className="cell text-right">{t('sim.col.diff')}</th></tr></thead>
           <tbody>{FIGURES.map((f, i) => <tr key={f} data-row={f}><th className="cell text-left font-normal">{t(`fig.${f}`)}</th>{cols.map((k) => { const x = res(k); return <td key={k} data-col={k} className={`cell text-right whitespace-nowrap tabular-nums ${k === 'student' ? 'font-semibold' : ''}`}>{x ? val(f, x[i]!) : '…'}</td>; })}<td className="cell text-right whitespace-nowrap tabular-nums">{normal ? diff(f, you[i]! - normal[i]!) : '…'}</td></tr>)}</tbody></table></div>
         <p className="mt-2 text-xs text-muted">{t('sim.resultHelp')}</p>
       </Section>

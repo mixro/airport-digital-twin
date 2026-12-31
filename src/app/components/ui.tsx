@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight, CircleCheck, CircleSlash, OctagonAlert, TriangleAlert, Info } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, CircleCheck, CircleSlash, OctagonAlert, TriangleAlert, Info } from 'lucide-react';
 import { create } from 'zustand';
 import { usePrefs } from '@/twin/prefs';
 import { t, assetName } from '@/i18n';
@@ -34,12 +34,12 @@ export function Page({ id, title, children, tools }: { id: string; title?: strin
   return (
     <PageCtx.Provider value={{ page: id, register: (s) => { ids.add(s); } }}>
       <div className="mx-auto w-full max-w-[1800px] p-3 md:p-4">
-        <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1 className="text-xl font-semibold">{title ?? t(`page.${id}`)}</h1>
+        <header className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 max-md:flex-nowrap max-md:gap-x-2">
+          <h1 className="min-w-0 text-xl leading-tight font-semibold">{title ?? t(`page.${id}`)}</h1>
           {tools}
-          <div className="noprint ml-auto flex gap-2">
-            <button className="btn text-sm" onClick={() => all(true)}>{t('sec.collapseAll')}</button>
-            <button className="btn text-sm" onClick={() => all(false)}>{t('sec.expandAll')}</button>
+          <div className="noprint ml-auto flex shrink-0 gap-2 max-md:gap-1">
+            <button className="btn text-sm max-md:border-line max-md:px-2.5" aria-label={t('sec.collapseAll')} title={t('sec.collapseAll')} onClick={() => all(true)}><ChevronsDownUp size={18} aria-hidden className="md:hidden" /><span className="max-md:hidden">{t('sec.collapseAll')}</span></button>
+            <button className="btn text-sm max-md:border-line max-md:px-2.5" aria-label={t('sec.expandAll')} title={t('sec.expandAll')} onClick={() => all(false)}><ChevronsUpDown size={18} aria-hidden className="md:hidden" /><span className="max-md:hidden">{t('sec.expandAll')}</span></button>
           </div>
         </header>
         {children}
@@ -55,11 +55,11 @@ export function Section({ id, title, children, tools, className = '' }: { id: st
   const set = usePrefs((s) => s.set);
   useEffect(() => register(id), [id, register]);
   return (
-    <section className={`min-w-0 rounded-lg border border-line bg-panel ${className}`}>
+    <section data-section={id} className={`min-w-0 rounded-lg border border-line bg-panel ${className}`}>
       <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <h2 className="min-w-0 text-base font-semibold">
-          <button className="flex items-center gap-1 text-left" aria-expanded={!closed} onClick={() => set({ collapsed: { ...usePrefs.getState().collapsed, [key]: !closed } })}>
-            {closed ? <ChevronRight size={18} aria-hidden /> : <ChevronDown size={18} aria-hidden />}{title}
+          <button className="sechead flex items-center gap-1 text-left" aria-expanded={!closed} onClick={() => set({ collapsed: { ...usePrefs.getState().collapsed, [key]: !closed } })}>
+            {closed ? <ChevronRight size={18} aria-hidden className="shrink-0" /> : <ChevronDown size={18} aria-hidden className="shrink-0" />}{title}
           </button>
         </h2>
         {!closed && tools && <div className="noprint ml-auto flex flex-wrap items-center gap-2">{tools}</div>}
@@ -92,7 +92,7 @@ export function pointText(id: string, p: PointValue | undefined): string {
 export function Provenance({ id }: { id: string }) {
   const q = useTwin((s) => s.snap?.points[id]?.q ?? 'stale');
   const d = REGISTRY.points.get(id);
-  return <span className={`text-xs ${q === 'good' ? 'text-muted' : 'font-semibold text-warn'}`}>{q === 'good' ? '' : '⚠ '}{t(`src.${d?.source ?? 'simulated'}`)}, {t(`q.${q}`)}</span>;
+  return <span className={`text-xs whitespace-nowrap ${q === 'good' ? 'text-muted' : 'font-semibold text-warn'}`}>{q === 'good' ? '' : '⚠ '}{t(`src.${d?.source ?? 'simulated'}`)}, {t(`q.${q}`)}</span>;
 }
 /** The reading whose way from the sensor to the screen is open. */
 export const useTrace = create<{ id: string | null; open(id: string | null): void }>((set) => ({ id: null, open: (id) => set({ id }) }));

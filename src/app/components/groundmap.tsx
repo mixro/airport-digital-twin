@@ -6,6 +6,7 @@ import { AIRLINE, TYPES } from '@/seed/fleet';
 import { BUILDINGS, RUNWAY, STANDS, TAXI_EDGES, TAXI_NODE } from '@/seed/site';
 import { useTwin } from '@/twin/store';
 import { t } from '@/i18n';
+import { usePhone } from '../phone';
 import { nameOf } from './ui';
 import { Diagram } from './diagram';
 import { useWidth } from './chart';
@@ -25,12 +26,13 @@ export type MapArea = 'all' | 'apron';
 /** Live map of the runway, taxiways and stands. */
 export function GroundMap({ tr, area, onFlight }: { tr: TrafficState; area: MapArea; onFlight?: (f: Flight) => void }) {
   const [box, w] = useWidth<HTMLDivElement>(), select = useTwin((s) => s.select), selected = useTwin((s) => s.selected), now = useTwin((s) => s.snap!.t), faults = useTwin((s) => s.snap!.faults);
-  const [x0, z0, W, H] = area === 'all' ? [-1950, -160, 3900, 900] : [-480, 130, 960, 500], fs = Math.min(area === 'all' ? 95 : 34, (W / w) * 12.5);
+  const k = usePhone() ? (area === 'all' ? 2 : 1.5) : 1;
+  const [x0, z0, W, H] = area === 'all' ? [-1950, -160, 3900, 900] : [-480, 130, 960, 500], fs = Math.min(area === 'all' ? 95 : 34, (W / (w * k)) * 12.5);
   const shut = new Set([...tr.closed, ...faults.filter((f) => f.active && f.target.startsWith('TWY-')).map((f) => f.target.slice(4))]);
   const shutRwy = tr.rwy.closedBy !== undefined;
   return (
     <div ref={box}>
-      <Diagram w={W} h={H} label={t('tf.map')} height={520}>
+      <Diagram w={W} h={H} label={t('tf.map')} height={520} start={k} middle>
         <g transform={`translate(${-x0} ${-z0})`}>
           <Fixed fs={fs} stands={area === 'apron'} />
           {shutRwy && <rect x={-RUNWAY.half} y={-26} width={RUNWAY.length} height={53} fill="none" stroke="var(--crit)" strokeWidth={fs * 0.35} strokeDasharray={`${fs} ${fs * 0.6}`} />}
