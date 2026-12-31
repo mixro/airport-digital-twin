@@ -9,8 +9,9 @@ import { STAND, STANDS } from '@/seed/site';
 import { t } from '@/i18n';
 import { floodlit } from './flood';
 import { buildAircraft, type Anchors } from './models/aircraft';
-import { Fleet, glow, painted, Shape } from './models/shape';
+import { Fleet, glow, painted, part as sendPart, Shape } from './models/shape';
 import { cartModel, VEHICLE_MODELS, type VehicleModel } from './models/vehicles';
+import { cutCount, ease, History, Slides, turn } from './smooth';
 import type { Frame, Item, SceneLayer } from './world';
 
 const M = new THREE.Matrix4(), P = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(), W = new THREE.Vector3(), CA = new THREE.Color(), CB = new THREE.Color();
@@ -37,7 +38,7 @@ export class Glows {
     W.set(x, y, z); if (m) W.applyMatrix4(m);
     this.p.setXYZ(this.n, W.x, W.y, W.z); this.c.setXYZW(this.n, r, g, b, a); this.s.setX(this.n++, size);
   }
-  end(px: number) { (this.points.material as THREE.ShaderMaterial).uniforms.uPx!.value = px; this.points.geometry.setDrawRange(0, this.n); this.p.needsUpdate = this.c.needsUpdate = this.s.needsUpdate = true; }
+  end(px: number) { (this.points.material as THREE.ShaderMaterial).uniforms.uPx!.value = px; this.points.geometry.setDrawRange(0, this.n); for (const a of [this.p, this.c, this.s]) sendPart(a, this.n); }
 }
 
 const unit = (f: (s: Shape) => void) => { const s = new Shape(); f(s); return s.build(); };
@@ -75,12 +76,14 @@ export function trafficLayer(): SceneLayer {
   for (const f of fleets) group.add(f.mesh);
   group.add(lights.points, smoke.points);
   const trail = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, depthTest: false })); trail.frustumCulled = false; trail.renderOrder = 40; trail.visible = false; group.add(trail);
-  let trailAt = 0, spin = 0, items: Item[] = [];
-  const yaws = new Map<string, number>(), carts = new Map<string, { x: number; z: number; yaw: number }[]>();
+  let trailAt = 0,  items: Item[] = [];
+  const slides = new Slides(), yaws = new Map<string, number>(), gaps = new Map<string, number>(), lefts = new Map<string, number>(), dock = new History<string>(), carts = new Map<string, { x: number; z: number; yaw: number }[]>();
 
+  /** Attitude, flaps and other parts that change with the phase of the flight. They move softly to their new value. */
+  const soft = new Map<string, { v: number[]; n: number; ph: number }>(); let pic = 0, cut = 0;
   const drawPlane = (f: Flight, fr: Frame, night: number) => {
     const T = TYPES[f.type]!, { fleet, a } = planes[f.type]!, m = f.m!, now = fr.t, base = a.base;
-    const parked = PARKED.includes(f.st), po = poseAt(m, now, base, m.p.startsWith('P|')), old = m.prev && now < m.k[0]![0], spec = old ? m.prev!.p : m.p, K = spec[0]!, path = getPath(spec), s = po.s;
+    const parked = PARKED.includes(f.st), raw = poseAt(m, now, base, m.p.startsWith('P|'), 6), old = m.prev && now < m.k[0]![0], spec = old ? m.prev!.p : m.p, K = spec[0]!, path = getPath(spec), s = raw.s, po = { ...raw, ...slides.put(f.id, spec, raw, fr.dt, fr.snap.speed, 8) };
     const hx = Math.cos(po.yaw), hz = -Math.sin(po.yaw), y = po.y;
     let pitch = 0, roll = 0, gear = 1, flaps = 0, spoil = 0, reverse = 0;
     if (K === 'A') {
@@ -93,11 +96,15 @@ export function trafficLayer(): SceneLayer {
     } else if (K === 'D') { const air = path.mark.air!; pitch = (9 * ramp(s, air - 260, air + 40) + 4 * ramp(y, 10, 80)) * DEG; gear = 1 - ramp(y, 25, 80); flaps = 0.4 * (1 - ramp(y, 250, 420)); }
     else if (K === 'G') { pitch = (po.pitch / DEG + 4) * DEG; gear = s < 900 ? 1 - ramp(s, 300, 800) : 0; flaps = 0.4; }
     if (y > 30) { const q = at(path, s + 120), o = at(path, s + 240), h1 = Math.atan2(q.z - po.z, q.x - po.x), h2 = Math.atan2(o.z - q.z, o.x - q.x); let d = h2 - h1; d = Math.atan2(Math.sin(d), Math.cos(d)); roll = clamp(d * 3.2, -0.42, 0.42); }
-    P.compose(V.set(po.x - hx * base, y, po.z - hz * base), Q.setFromEuler(E.set(roll, po.yaw, 0, 'YXZ')), S.set(1, 1, 1)); if (pitch) P.multiply(M.makeRotationZ(pitch));
+    const engines = !parked && f.st !== 'pushback' && !(f.st === 'startup' && now - f.since < 40), aim = [pitch, roll, flaps, spoil, reverse, 0, engines ? 1 : 0];
+    aim[5] = K === 'A' && y > 1 ? 0 : (() => { const q = at(path, s + (K === 'P' ? -2 : 3)), l = Math.hypot(q.x - raw.x, q.z - raw.z); return l < 0.5 ? 0 : clamp(turn(raw.yaw, Math.atan2(-(q.z - raw.z), q.x - raw.x)), -1.1, 1.1) * ramp(l, 0.5, 2); })();
+    let sf = soft.get(f.id); if (!sf || sf.n < pic - 2) soft.set(f.id, sf = { v: aim, n: pic, ph: 0 }); sf.n = pic;
+    const pace = Math.max(1, Math.min(20, fr.snap.speed)); aim.forEach((q, i) => { sf.v[i]! += (q - sf.v[i]!) * ease(fr.dt * pace, i === 6 ? 0.35 : i > 1 ? 2.5 : 1.6); });
+    [pitch, roll, flaps, spoil, reverse] = sf.v as [number, number, number, number, number]; const steer = sf.v[5]!; if (fr.snap.speed > 0) sf.ph += fr.dt * 24 * sf.v[6]!;
+    P.compose(V.set(po.x - hx * base, y, po.z - hz * base), Q.setFromEuler(E.set(roll, po.yaw, 0, 'YXZ')), S.set(1, 1, 1)); if (Math.abs(pitch) > 1e-5) P.multiply(M.makeRotationZ(pitch));
     const A = AIRLINE.get(f.airline)!; CA.set(A.tail); CB.set(A.accent); fleet.put(P, CA, CB);
-    const engines = !parked && f.st !== 'pushback' && !(f.st === 'startup' && now - f.since < 40), dist = fr.cam.position.distanceTo(V.set(po.x, y, po.z)), near = dist < 900;
+    const dist = fr.cam.position.distanceTo(V.set(po.x, y, po.z)), near = dist < 900;
     items.push({ id: f.id, label: callsign(f), x: po.x - hx * (T.len / 2), y, z: po.z - hz * (T.len / 2), yaw: po.yaw, size: [T.len, a.cy + a.r, a.r * 2.4], ...(f.emergency ? { tone: 'warn' as const } : {}) });
-    const steer = K === 'A' && y > 1 ? 0 : (() => { const q = at(path, s + (K === 'P' ? -2 : 3)); if (Math.hypot(q.x - po.x, q.z - po.z) < 0.5) return 0; const w = Math.atan2(-(q.z - po.z), q.x - po.x) - po.yaw; return clamp(Math.atan2(Math.sin(w), Math.cos(w)), -1.1, 1.1); })();
     if (gear > 0.02 && dist < 2500) {
       const up = (h: number) => (1 - gear) * h * 0.9;
       for (const g of a.gear) { for (let i = 0; i < g.n; i++) wheel.put(part(P, g.x + (i - (g.n - 1) / 2) * g.r * 2.3, up(g.h), g.z, 0, 0, 0, g.r, g.r, g.r)); leg.put(part(P, g.x, g.r + up(g.h), g.z, 0, 0, 0, 0.3, Math.max(0.2, (g.h - g.r) * gear), 0.3)); }
@@ -108,7 +115,7 @@ export function trafficLayer(): SceneLayer {
       if (spoil > 0.05) for (const q of a.spoilers) flap.put(part(P, q.x, q.y + 0.1, q.z, 0, q.sweep, spoil * -0.85, q.w, 0.08, q.len));
       if (reverse > 0.05) for (const e of a.engines) if (!e.prop) dark.put(part(P, e.x - e.l * 0.42, e.y - e.r, e.z, 0, 0, 0, 0.7 * reverse, e.r * 2.02, e.r * 2.02));
     }
-    if (dist < 1500) for (const e of a.engines) (e.prop ? propel : fan).put(part(P, e.x, e.y, e.z, engines ? spin * (e.prop ? 1 : 1.3) : e.z, 0, 0, 1, e.r, e.r));
+    if (dist < 1500) for (const e of a.engines) (e.prop ? propel : fan).put(part(P, e.x, e.y, e.z, e.z + sf.ph * (e.prop ? 1 : 1.3), 0, 0, 1, e.r, e.r));
     if (dist < 1200) for (const z of [1, -1]) { const w = a.r * 4.6, i = nameFleet.put(part(P, a.name.x, a.cy + a.name.h * 1.02, z * a.r * 0.885, z > 0 ? -0.5 : 0.5, z > 0 ? 0 : Math.PI, 0, w, w, 1)); if (i >= 0) rows.setX(i, airlineRow.get(f.airline)!); }
     // Doors and holds are open while people work on the aircraft.
     const task = (k: string) => f.tasks?.find((q) => q.k === k);
@@ -131,21 +138,23 @@ export function trafficLayer(): SceneLayer {
     const e = models[v.k]!, m = e.m, now = fr.t, prev = yaws.get(v.id);
     const mv = v.m ?? { p: `V|${v.home}|${v.at}`, k: [] as never[] };
     let x: number, z: number, yaw: number, left = 0, speed = 0, spot = '';
-    if (v.m) { const po = poseAt(v.m, now, m.wb), L = getPath(v.m.p).len; x = po.x; z = po.z; yaw = po.yaw; speed = po.v; const [, from, to] = v.m.p.split('|') as [string, string, string]; if (to.includes(':') && L - po.s < 14) { spot = to; left = 1 - (L - po.s) / 14; } else if (from.includes(':') && po.s < 14) { spot = from; left = 1 - po.s / 14; } }
+    if (v.m) { const po = poseAt(v.m, now, m.wb, false, 2), L = getPath(v.m.p).len; x = po.x; z = po.z; yaw = po.yaw; speed = po.v; const [, from, to] = v.m.p.split('|') as [string, string, string]; if (to.includes(':') && L - po.s < 14) { spot = to; left = 1 - (L - po.s) / 14; } else if (from.includes(':') && po.s < 14) { spot = from; left = 1 - po.s / 14; } }
     else if (v.at === v.home) { const q = getPath(`V|${v.home}|BSA0`); x = q.x[0]!; z = q.z[0]!; yaw = -Math.PI / 2; }
     else { const q = getPath(mv.p), o = at(q, q.len), b = at(q, q.len - 1.5); x = o.x; z = o.z; yaw = Math.atan2(-(o.z - b.z), o.x - b.x); if (v.at.includes(':')) { spot = v.at; left = 1; } }
+    const f = v.f ? tr.flights[v.f] : undefined, T = f ? TYPES[f.type]! : TYPES.N180!, A = planes[T.id]!.a, rate = Math.max(1, fr.snap.speed);
+    // At a door the vehicle goes the last metres to the aircraft.
+    if (spot && m.dock) { const S0 = STAND.get(spot.split(':')[0]!)!, lat = Math.abs((x - S0.nose[0]) * S0.heading[1] - (z - S0.nose[1]) * S0.heading[0]), gap = Math.max(0, lat - A.r - m.front - 0.15), was = gaps.get(v.id) ?? gap, g = left < 0.05 ? gap : was + (f ? (gap - was) * ease(fr.dt * rate, 1.2) : 0); gaps.set(v.id, g); x += Math.cos(yaw) * g * left; z -= Math.sin(yaw) * g * left; }
+    ({ x, z, yaw } = slides.put(v.id, v.m ? v.m.p : v.at, { x, y: 0, z, yaw }, fr.dt, fr.snap.speed, 5));
     // A vehicle that sets off in another direction turns with a limited rate.
-    if (prev !== undefined) { let d = yaw - prev; d = Math.atan2(Math.sin(d), Math.cos(d)); const lim = fr.dt * Math.max(1, fr.snap.speed) * 1.1; yaw = prev + clamp(d, -lim, lim); }
-    yaws.set(v.id, yaw);
-    const f = v.f ? tr.flights[v.f] : undefined, T = f ? TYPES[f.type]! : TYPES.N180!, A = planes[T.id]!.a; let push = 0, lift = 0;
-    if (spot && m.dock) { const S0 = STAND.get(spot.split(':')[0]!)!, lat = Math.abs((x - S0.nose[0]) * S0.heading[1] - (z - S0.nose[1]) * S0.heading[0]); push = Math.max(0, lat - A.r - m.front - 0.15) * left; lift = left > 0.95 ? 1 : ramp(left, 0.75, 1); }
-    const px = x + Math.cos(yaw) * push, pz = z - Math.sin(yaw) * push;
+    if (prev !== undefined) { const lim = fr.dt * rate * 1.1; yaw = prev + clamp(turn(prev, yaw) * ease(fr.dt * rate, 6), -lim, lim); }
+    yaws.set(v.id, yaw); const low = lefts.get(v.id) ?? left; left = low + (left - low) * ease(fr.dt * rate, 3); lefts.set(v.id, left);
+    const lift = m.dock ? ramp(left, 0.75, 0.98) : 0, px = x, pz = z;
     P.compose(V.set(px, 0, pz), Q.setFromEuler(E.set(0, yaw, 0, 'YXZ')), S.set(1, 1, 1));
-    if (v.k === 'tug' && spot && left > 0.95) P.multiply(M.makeTranslation(3.2, 0, 0));
+    if (v.k === 'tug') P.multiply(M.makeTranslation(3.2 * ramp(left, 0.6, 0.98), 0, 0));
     e.geo.put(P);
     if (e.lift) { const sill = v.k === 'loader' ? A.cy - A.r * 0.6 : A.cy - A.r * 0.35; e.lift.put(m.liftMode === 'stretch' ? part(P, 0, 0.95, 0, 0, 0, 0, 1, 0.7 + Math.max(0.3, sill - 1.65) * lift, 1) : part(P, 0, Math.max(0, sill - 1.05) * lift, 0)); }
     if (m.carts) {
-      let c = carts.get(v.id); if (!c || Math.hypot(c[0]!.x - px, c[0]!.z - pz) > 14) { c = Array.from({ length: m.carts }, (_, i) => ({ x: px - Math.cos(yaw) * (2.4 + i * 3.4), z: pz + Math.sin(yaw) * (2.4 + i * 3.4), yaw })); carts.set(v.id, c); }
+      let c = carts.get(v.id); if (!c || Math.hypot(c[0]!.x - px, c[0]!.z - pz) > 14 * Math.max(1, fr.snap.speed / 8)) { c = Array.from({ length: m.carts }, (_, i) => ({ x: px - Math.cos(yaw) * (2.4 + i * 3.4), z: pz + Math.sin(yaw) * (2.4 + i * 3.4), yaw })); carts.set(v.id, c); }
       let ax = px - Math.cos(yaw) * 2.3, az = pz + Math.sin(yaw) * 2.3;
       for (const k of c) { const dx = ax - (k.x - Math.cos(k.yaw) * 3), dz = az - (k.z + Math.sin(k.yaw) * 3), l = Math.hypot(dx, dz) || 1; k.yaw = Math.atan2(-dz / l, dx / l); k.x = ax; k.z = az; cart.put(P.compose(V.set(ax, 0, az), Q.setFromEuler(E.set(0, k.yaw, 0)), S.set(1, 1, 1))); ax -= Math.cos(k.yaw) * 3.3; az += Math.sin(k.yaw) * 3.3; }
       P.compose(V.set(px, 0, pz), Q.setFromEuler(E.set(0, yaw, 0, 'YXZ')), S.set(1, 1, 1));
@@ -178,12 +187,14 @@ export function trafficLayer(): SceneLayer {
       const below = fr.view === 'under' || (fr.view === 'inside' && fr.level === 'B1');
       items = []; for (const f of fleets) f.begin(); lights.begin(); smoke.begin();
       if (!tr || !st) return;
-      const night = 1 - fr.day; glow.uGlow.value = night * 1.1; spin += fr.dt * (fr.snap.speed > 0 ? 24 : 0);
+      pic++; slides.begin(); if (cut !== cutCount()) { cut = cutCount(); yaws.clear(); gaps.clear(); lefts.clear(); carts.clear(); soft.clear(); } dock.push(fr.snap.t, () => ({ ...st.docked }));
+      if (pic % 600 === 0) for (const [k, q] of soft) if (q.n < pic - 5) soft.delete(k);
+      const night = 1 - fr.day; glow.uGlow.value = night * 1.1;
       if (!below) {
         const at_ = new Map<string, string>();
         for (const f of Object.values(tr.flights)) { if (!f.m) continue; if (PARKED.includes(f.st)) at_.set(f.stand, f.type); drawPlane(f, fr, night); }
         for (const v of Object.values(st.v)) drawVehicle(v, fr, tr, night);
-        for (const s of STANDS) if (s.contact) bridge(s, st.docked[s.id] ?? 0, at_.get(s.id));
+        for (const s of STANDS) if (s.contact) bridge(s, dock.at(s.id, fr.t), at_.get(s.id));
       }
       rows.needsUpdate = true;
       for (const f of fleets) f.end(); lights.end(innerHeight); smoke.end(innerHeight * 1.2);

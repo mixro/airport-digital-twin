@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmt } from './ui';
 import { hm } from '@/engine/time';
 import { t } from '@/i18n';
@@ -18,9 +18,10 @@ function niceTicks(lo: number, hi: number, n = 4): number[] {
 export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(600);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!ref.current) return;
-    const o = new ResizeObserver(([e]) => setW(Math.max(120, Math.floor(e!.contentRect.width))));
+    const fit = (w: number) => setW(Math.max(120, Math.floor(w))); fit(ref.current.clientWidth); // the right width in the first picture
+    const o = new ResizeObserver(([e]) => fit(e!.contentRect.width));
     o.observe(ref.current);
     return () => o.disconnect();
   }, []);

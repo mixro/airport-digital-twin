@@ -92,6 +92,7 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - Sounds are made by the browser (`src/app/sound.ts`). There are no sound files. Sound is off at the start.
 
 - Phone (31 December 2026): diagrams scroll in a box at a readable size (`Swipe` in `diagram.tsx`), tables with the class `cards` show each row as a card, and `src/app/phone.ts` holds the phone helpers. Touch sizes are in the last part of `src/styles/index.css`. `e2e/phone.spec.ts` checks every page on 320, 360 and 430 px and on a phone on its side.
+- Smooth movement (31 December 2026): the 3D scene has its own clock (`src/twin/clock.ts`). It runs 1 to 2 seconds of the twin behind the engine at ×1 (about 35 seconds at ×100), changes its rate gently and jumps only at a rewind, a reset or a long step. Before, the clock ran for 0.3 s and stood still for 0.7 s at ×1. `src/scene/smooth.ts` holds `History` (values between two snapshots: bridges, lifts, patrols), `Slides` (no jump when an object starts a new piece of its way) and `Slots` (a unit keeps its place in a rack). The camera moves after the objects, and labels move in every picture. `tests/smooth.test.ts` runs the real layers at ×1, ×10 and ×100 and fails when an object jumps.
 
 ## Open work and known limits
 
@@ -139,5 +140,6 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - Vehicles queue behind each other. Their routes never cross a taxi lane, so they do not have to wait for aircraft.
 
 - Frame rate on a real graphics card and behaviour on a real phone are not tested.
+- In 3D, new cars and aircraft appear at the far end of their road or approach. Parked cars at the kerb, at the taxi rank and at the car park barrier appear and leave without a drive. Bags go into the bag store without a drive.
 - The score of a shift can be high when the good plan itself is not perfect. It is a guide for a talk, not a mark.
 - Glossary words have a link to their place in 3D, not a separate picture.

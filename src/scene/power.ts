@@ -31,11 +31,11 @@ export function powerLayer(): SceneLayer {
       mesh.visible = !!s && (deep || !!f.show.power); if (!s) return;
       if (mesh.visible) { mat.depthTest = !f.show.power && !deep; segs.forEach((q, i) => { const r = s.live[q.id]?.root; mesh.setColorAt(i, c.set(!r ? COLOR.none : r.startsWith('GEN') ? COLOR.gen : COLOR.grid)); }); mesh.instanceColor!.needsUpdate = true; }
       smoke.begin();
-      const wx = f.snap.mods.weather as { windDir: number; windKt: number }, a = (wx.windDir * Math.PI) / 180, vx = -Math.sin(a) * wx.windKt * 0.35, vz = Math.cos(a) * wx.windKt * 0.35;
+      const vx = f.wind.x, vz = f.wind.z;
       if (!(f.view === 'under' || f.view === 'inside')) STACKS.forEach(([x, z], i) => {
         const G = s.gen[`GEN-${i + 1}`]!; if (G.st !== 'run' && G.st !== 'cool' && G.st !== 'start') return;
         const dense = G.st === 'start' ? 0.55 : 0.16 + 0.14 * (G.kw / 2000);
-        for (let k = 0; k < 24; k++) { const age = (((f.t * 0.9 + k * 0.25 + i * 0.1) % 6) + 6) % 6; smoke.put(null, x + vx * age, 16.8 + age * (3.2 - age * 0.2), z + vz * age, 0.34, 0.35, 0.36, dense * (1 - age / 6), 1.4 + age * 1.9); }
+        for (let k = 0; k < 24; k++) { const age = (((f.calm * 0.9 + k * 0.25 + i * 0.1) % 6) + 6) % 6; smoke.put(null, x + vx * age, 16.8 + age * (3.2 - age * 0.2), z + vz * age, 0.34, 0.35, 0.36, dense * (1 - age / 6), 1.4 + age * 1.9); }
       });
       smoke.end(innerHeight * 1.2);
     },

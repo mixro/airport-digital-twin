@@ -6,6 +6,7 @@ import { Batch } from './batch';
 import { floodlit } from './flood';
 import { lorryModel } from './models/vehicles';
 import { Fleet, painted } from './models/shape';
+import { ease, Slots, turn } from './smooth';
 import type { Frame, SceneLayer } from './world';
 
 const pos = (id: string) => REGISTRY.assets.get(id)!.pos;
@@ -34,21 +35,37 @@ export function cargoLayer(): SceneLayer {
   const box = new Fleet(new Batch().box(-1.5, 0, -1.2, 1.5, 0.12, 1.2, '#8b9499').box(-1.45, 0.12, -1.15, 1.45, 2.1, 1.15, '#ffffff').box(-1.47, 0.9, -1.17, 1.47, 0.98, 1.17, '#9aa5aa').geometry(), std(), 260);
   const etv = new THREE.Mesh(new Batch().box(-2.4, 0, -1.2, -2, ROWS * DY + 0.6, 1.2, yellow).box(2, 0, -1.2, 2.4, ROWS * DY + 0.6, 1.2, yellow).box(-2.4, ROWS * DY + 0.5, -1.2, 2.4, ROWS * DY + 0.9, 1.2, yellow).box(-2.6, 0, -1.4, 2.6, 0.4, 1.4, dark).geometry(), std()), cage = new THREE.Mesh(new Batch().box(-2, 0, -1.3, 2, 0.25, 1.3, '#c0c8cb').geometry(), std());
   const beam = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 2.1, 2.4), new THREE.MeshBasicMaterial({ color: '#59e0c0', transparent: true, opacity: 0.5, depthWrite: false }), 2), trucks = new Fleet(lorryModel(), painted(std()), 20, true);
-  hall.add(base, box.mesh, etv, cage, beam); group.add(hall, trucks.mesh); beam.frustumCulled = false; let ex = 722, ey = 0;
+  hall.add(base, box.mesh, etv, cage, beam); group.add(hall, trucks.mesh); beam.frustumCulled = false; let ex = 722, ey = 0, pic = 0, was = -1;
+  const rigs = new Map<number, { x: number; z: number; yaw: number; v: number; n: number }>(), crates = new Map<string, { x: number; y: number; z: number; v: number; n: number }>(), rack = new Slots(), cold = new Slots();
   return {
     group,
     update(f: Frame) {
       const s = f.snap.mods.cargo as CargoState | undefined; if (!s || f.view === 'under') { group.visible = false; return; } group.visible = true; const L = Object.values(s.l), t = f.t;
       trucks.begin(); let yard = 0;
-      const truck = (i: number, x: number, z: number, ry: number) => { put(x, 0, z, ry); trucks.put(M, PAINT[i % 5]!, WHITE); };
+      const v = Math.max(1, f.snap.speed), old = f.t < was || f.t - was > 5 * v; was = f.t; if (old) { rigs.clear(); crates.clear(); }
+      /** A truck drives along the yard road, then backs into its place. When its work is done it leaves on the same way. */
+      const truck = (i: number, x: number, z: number, ry: number, out = false) => {
+        let q = rigs.get(i); if (!q) rigs.set(i, q = { x, z, yaw: ry, v: 0, n: 0 }); q.n = pic;
+        const dx = x - q.x, side = Math.abs(dx) > 0.05, lane = z > 535 ? 535 : 530, tz = side && Math.min(q.z, z) < lane - 0.1 && q.z < 536 ? (Math.abs(dx) > 3 ? lane : q.z) : z, dz = tz - q.z, first = side && (Math.abs(dz) < 0.05 || q.z > 536), d = first ? Math.abs(dx) : Math.abs(dz);
+        q.v += (Math.min(9, Math.sqrt(2 * 1.2 * d) + 0.15) - q.v) * ease(f.dt * v, 1.5); const m = Math.min(d, q.v * v * f.dt); if (first) q.x += Math.sign(dx) * m; else q.z += Math.sign(dz) * m;
+        const aim = first && d > 1 ? (dx > 0 ? 0 : Math.PI) : !first && d > 1 && (out || q.z > 531) ? (dz > 0 ? -Math.PI / 2 : Math.PI / 2) : ry; q.yaw += turn(q.yaw, aim) * ease(f.dt * v, 1.6); put(q.x, 0, q.z, q.yaw); trucks.put(M, PAINT[i % 5]!, WHITE);
+      };
+      pic++;
       for (const l of L) { if (l.s === 'dock' && l.at) truck(l.i, pos(l.at)[0], 509.6, -Math.PI / 2); else if (l.s === 'yard' && yard < 8) truck(l.i, 660 + 24 * yard++, 526, Math.PI); else if (l.s === 'road' && l.t1 - t < 50) truck(l.i, 747.5, 535 + (l.t1 - t) * 8.5, Math.PI / 2); }
+      for (const [i, q] of rigs) if (q.n !== pic) { if (q.z > 940 || q.n < pic - 60 * 600) rigs.delete(i); else { const n = q.n; truck(i, 747.5, 960, -Math.PI / 2, true); q.n = n; } }
       trucks.end();
-      hall.visible = f.view === 'xray' || f.view === 'walk' || (f.view === 'inside' && f.level === 'L0'); if (!hall.visible) return;
-      box.begin(); const unit = (x: number, y: number, z: number, i: number, cool: boolean, h = 1) => { box.color(box.put(put(x, y, z, 0, h)), cool ? COOL : PAINT[i % 5]!); };
-      let cell = 0, cold = 0, wait = 0, scanq = 0, back = 0; const cells = COLS * ROWS;
+      hall.visible = f.view === 'xray' || f.view === 'walk' || (f.view === 'inside' && f.level === 'L0'); if (!hall.visible) { crates.clear(); return; }
+      box.begin(); rack.begin(); cold.begin(); let key = '';
+      /** Units go to a new place with a speed that fits a fork lift. */
+      const unit = (x: number, y: number, z: number, i: number, cool: boolean, h = 1) => {
+        let q = crates.get(key); if (!q) crates.set(key, q = { x, y, z, v: 0, n: 0 }); q.n = pic; const d = Math.hypot(x - q.x, y - q.y, z - q.z);
+        if (d > 0.002) { q.v += (Math.min(4, Math.sqrt(2 * 0.9 * d) + 0.1) - q.v) * ease(f.dt * v, 2); const u = Math.min(1, (q.v * v * f.dt) / d); q.x += (x - q.x) * u; q.y += (y - q.y) * u; q.z += (z - q.z) * u; } else q.v = 0;
+        box.color(box.put(put(q.x, q.y, q.z, 0, h)), cool ? COOL : PAINT[i % 5]!); };
+      let wait = 0, scanq = 0, back = 0; const cells = COLS * ROWS;
       for (const l of L) for (let k = 0; k < l.n; k++) {
-        if (l.s === 'store' && l.cool) { unit(817 + (cold % 8) * 6, 0.16, 452 + Math.floor(cold / 8) * 4, l.i, true); cold++; }
-        else if (l.s === 'store') { const c = (cell * 37) % cells; cell++; unit(X0 + (c % COLS) * DX, 0.22 + Math.floor(c / COLS) * DY, 445.8, l.i, false); }
+        key = `${l.i}/${k}`;
+        if (l.s === 'store' && l.cool) { const c = cold.of(key) % 72; unit(817 + (c % 8) * 6, 0.16, 452 + Math.floor(c / 8) * 4, l.i, true); }
+        else if (l.s === 'store') { const c = (rack.of(key) * 37) % cells; unit(X0 + (c % COLS) * DX, 0.22 + Math.floor(c / COLS) * DY, 445.8, l.i, false); }
         else if (l.s === 'dock' && l.at) unit(pos(l.at)[0], 0.1, 491.5 - k * 2.6, l.i, l.cool);
         else if (l.s === 'scanq') { unit(660 + (scanq % 4) * 3.6, 0.1, 481 + Math.floor(scanq / 4) * 3, l.i, l.cool); scanq++; }
         else if (l.s === 'scan' && l.at) { const [x, , z] = pos(l.at), go = Math.min(1, Math.max(0, 1 - (l.t1 - t) / (CARGO.scan * l.n))); unit(x - 7.5 + k * 4 + go * 3, 0.68, z, l.i, l.cool); }
@@ -56,7 +73,7 @@ export function cargoLayer(): SceneLayer {
         else if (l.s === 'build' && l.at && k < 2) { const [x, , z] = pos(l.at); unit(x - 1.7 + k * 3.4, 0.5, z, l.i, l.cool, Math.min(1, Math.max(0.15, 1.15 - (l.t1 - t) / CARGO.build))); }
         else if (l.s === 'ramp') { unit(648 + (back % 30) * 4.4, 0.1, 434.6, l.i, l.cool); back++; }
       }
-      box.end();
+      box.end(); rack.end(); cold.end(); for (const [k, q] of crates) if (q.n !== pic) crates.delete(k);
       // The lifting machine drives to a cell when units go to or from the aircraft.
       const jobs = L.filter((l) => l.s === 'ramp'), ok = f.snap.supply['ETV-1']?.on !== false && !f.snap.faults.some((x) => x.active && x.type === 'etv_fail'), goal = jobs.length ? Math.floor(t / 35) : -1, r = (n: number) => { const v = Math.sin(n * 78.2) * 4375.5; return v - Math.floor(v); };
       if (ok) { const k = Math.min(1, f.dt * Math.min(8, f.snap.speed) * 0.35), tx = goal < 0 ? 722 : X0 + Math.floor(r(goal) * COLS) * DX, ty = goal < 0 ? 0 : Math.floor(r(goal + 0.5) * ROWS) * DY; ex += (tx - ex) * k; ey += (ty - ey) * k; }

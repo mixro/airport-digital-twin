@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Args, CommandResult, Role, SimEvent, StartConfig } from '@/engine/types';
 import type { Control, Query, TwinSnapshot, TwinSource } from './protocol';
+import { SceneClock } from './clock';
 import { SimulatedSource } from './simulatedSource';
 import { usePrefs } from './prefs';
 import { t } from '@/i18n';
@@ -27,7 +28,7 @@ export const useTwin = create<TwinStore>((set) => ({
 }));
 
 /** Simulated time for moving pictures: smooth between snapshots and never ahead of the engine. */
-export const simClock = { t: 0, at: 0, speed: 0, now(): number { return Math.min(this.t, this.t - this.speed * 0.3 + ((performance.now() - this.at) / 1000) * this.speed); } };
+export const simClock = new SceneClock();
 
 let source: TwinSource | undefined;
 export function startTwin() {
@@ -39,7 +40,7 @@ export function startTwin() {
   if (q.has('weather')) cfg.weather = q.get('weather')!;
   source = new SimulatedSource(cfg, q.has('fresh'), (error) => useTwin.setState({ error }));
   source.subscribe((snap) => {
-    simClock.t = snap.t; simClock.at = performance.now(); simClock.speed = snap.speed === 0 ? 0 : Math.min(snap.speed, Math.max(0.2, snap.realSpeed));
+    simClock.push(snap.t, snap.speed, performance.now());
     useTwin.setState((s) => ({ snap, events: snap.resetEvents ? snap.newEvents : snap.newEvents.length ? [...s.events, ...snap.newEvents].slice(-3000) : s.events }));
   });
 }

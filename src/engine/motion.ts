@@ -259,14 +259,20 @@ export function stepMover(m: Mover, t: number, stop: number, slow = 1): void {
 export function atRest(m: Mover, stop: number) { return m.v < 0.05 && stop - m.s < 2; }
 
 export interface Pose { x: number; y: number; z: number; yaw: number; pitch: number; v: number; a: number; s: number }
-/** Position at any time inside the profile. `base` is the distance between the front and the rear reference point. */
-export function poseAt(m: Pick<Mover, 'p' | 'k' | 'prev'>, t: number, base: number, back = false): Pose {
+/** Mean place on the path around `s`. The corners of a path are short straight pieces. The mean makes one round curve of them. */
+function softAt(P: Path, s: number, w: number) {
+  const q = Math.min(P.len, Math.max(0, s)), r = Math.min(w, q, P.len - q); if (r < 0.01) return at(P, s);
+  const o = { x: 0, y: 0, z: 0 }; for (let i = -3; i <= 3; i++) { const p = at(P, q + (r * i) / 4), k = (4 - Math.abs(i)) / 16; o.x += p.x * k; o.y += p.y * k; o.z += p.z * k; }
+  return o;
+}
+/** `round` is for pictures only: it makes the corners rounder. Position at any time inside the profile. `base` is the distance between the front and the rear reference point. */
+export function poseAt(m: Pick<Mover, 'p' | 'k' | 'prev'>, t: number, base: number, back = false, round = 0): Pose {
   let p = m.p, k = m.k;
   if (m.prev && k.length && t < k[0]![0]) { p = m.prev.p; k = m.prev.k; back = p.startsWith('P|'); }
   let i = k.length - 1;
   while (i > 0 && k[i]![0] > t) i--;
   const [t0, s0, v0, a] = k[i]!, dt = Math.max(0, Math.min(t - t0, i + 1 < k.length ? k[i + 1]![0] - t0 : Infinity)), P = getPath(p);
-  const s = s0 + v0 * dt + (a * dt * dt) / 2, f = at(P, s), r = at(P, back ? s + base : s - base);
+  const s = s0 + v0 * dt + (a * dt * dt) / 2, w = round ? round + Math.min(25, at(P, s).y) : 0, f = w ? softAt(P, s, w) : at(P, s), r = w ? softAt(P, back ? s + base : s - base, w) : at(P, back ? s + base : s - base);
   let dx = f.x - r.x, dy = f.y - r.y, dz = f.z - r.z;
   if (!back && s < base) { const q = at(P, s + 2); dx = q.x - f.x; dz = q.z - f.z; dy = 0; if (P.s.length > 1 && s > 0.5) { const o = at(P, 0), w = s / base; const ex = at(P, 1); dx = dx * w + (ex.x - o.x) * 2 * (1 - w); dz = dz * w + (ex.z - o.z) * 2 * (1 - w); } }
   const h = Math.hypot(dx, dz) || 1;

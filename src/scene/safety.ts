@@ -18,6 +18,7 @@ import { buildAircraft } from './models/aircraft';
 import { RESCUE_MODELS, VEHICLE_MODELS } from './models/vehicles';
 import { Fleet, painted } from './models/shape';
 import { Glows } from './traffic';
+import { cutCount, ease, Slides } from './smooth';
 import type { Item, SceneLayer } from './world';
 
 const pos = (id: string) => REGISTRY.assets.get(id)!.pos, frac = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -51,29 +52,31 @@ export function safetyLayer(): SceneLayer {
   const flat = (color: string, o: number) => { const m = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color, transparent: true, opacity: o, roughness: 0.05, metalness: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.renderOrder = -4; m.visible = false; group.add(m); return m; };
   const spill = flat('#2f2a1c', 0.62), foam = flat('#f2f5f4', 0.9), e = TAXI_EDGE.get(DRAIN.edge)!, a = TAXI_NODE.get(e.a)!, b = TAXI_NODE.get(e.b)!, pool = flat('#33586e', 0.72); pool.position.set((a.x + b.x) / 2, 0.06, a.z - 2);
   const light = new Glows(260, true), smoke = new Glows(620, false); group.add(tender.mesh, command.mesh, road.mesh, wreck.mesh, light.points, smoke.points);
-  const yaws = new Map<string, number>(); let items: Item[] = [];
+  const slides = new Slides(80), yaws = new Map<string, number>(); let cut = 0, gateY = 0.85; let items: Item[] = [];
   return {
     group, items: () => items,
     update(f) {
       const fu = f.snap.mods.fuel as FuelState | undefined, fi = f.snap.mods.fire as FireState | undefined, re = f.snap.mods.rescue as RescueState | undefined, wa = f.snap.mods.water as WaterState | undefined; if (!fu || !fi || !re || !wa) return;
-      const out = f.view !== 'inside' && f.view !== 'under', wx = f.snap.mods.weather as { windDir: number; windKt: number }, ang = (wx.windDir * Math.PI) / 180, vx = -Math.sin(ang) * wx.windKt * 0.35, vz = Math.cos(ang) * wx.windKt * 0.35, T = performance.now() / 1000;
+      const out = f.view !== 'inside' && f.view !== 'under', vx = f.wind.x, vz = f.wind.z, T = performance.now() / 1000;
       for (const x of [base, gate]) x.visible = f.view !== 'under';
-      { const [x, , z] = pos('GV-1'); gate.position.set(x, wa.gate ? 2.4 : 0.85, z); }
+      { const [x, , z] = pos('GV-1'); gateY += ((wa.gate ? 2.4 : 0.85) - gateY) * ease(f.dt, 1.5); gate.position.set(x, gateY, z); }
       items = []; tender.begin(); command.begin(); road.begin(); wreck.begin(); light.begin(); smoke.begin();
       const night = 1 - f.day;
       const burn = (x: number, y: number, z: number, size: number, dense: number, seed: number) => { // flames and dark smoke that goes with the wind
         for (let k = 0; k < 16; k++) { const age = (T * 1.7 + frac(seed + k)) % 1, r = size * 0.55 * (1 - age * 0.6); light.put(null, x + (frac(seed * 3 + k) - 0.5) * 2 * r, y + age * size * 1.3, z + (frac(seed * 7 + k) - 0.5) * 2 * r, 1, 0.42 - age * 0.25, 0.08, 1.3 * (1 - age), size * (1.1 - age * 0.5)); }
         plume(x, y + size * 0.7, z, size, dense, seed);
       };
-      const plume = (x: number, y: number, z: number, size: number, dense: number, seed: number, tone = 0.12) => { for (let k = 0; k < 46; k++) { const L = 13, age = (f.t * 0.95 + frac(seed + k * 1.7) * L) % L; smoke.put(null, x + vx * age * 1.2 + (frac(seed + k * 3) - 0.5) * size, y + age * (2.6 + size * 0.22) * (1 - age * 0.022), z + vz * age * 1.2 + (frac(seed + k * 5) - 0.5) * size, tone, tone, tone + 0.01, dense * (1 - age / L), size * 0.7 + age * (0.9 + size * 0.12)); } };
+      const plume = (x: number, y: number, z: number, size: number, dense: number, seed: number, tone = 0.12) => { for (let k = 0; k < 46; k++) { const L = 13, age = (f.calm * 0.95 + frac(seed + k * 1.7) * L) % L; smoke.put(null, x + vx * age * 1.2 + (frac(seed + k * 3) - 0.5) * size, y + age * (2.6 + size * 0.22) * (1 - age * 0.022), z + vz * age * 1.2 + (frac(seed + k * 5) - 0.5) * size, tone, tone, tone + 0.01, dense * (1 - age / L), size * 0.7 + age * (0.9 + size * 0.12)); } };
       // Rescue vehicles
+      slides.begin(); if (cut !== cutCount()) { cut = cutCount(); yaws.clear(); }
       UNITS.forEach((d, i) => {
         const u = re.u[d.id]!, m = d.kind === 'tender' ? tm : cm; let x: number, z: number, yaw: number;
         const home = getPath(`F|${i}|ST|STBY|0`);
-        if (u.m) { const p = poseAt(u.m, f.t, m.wb); x = p.x; z = p.z; yaw = p.yaw; }
+        if (u.m) { const p = poseAt(u.m, f.t, m.wb, false, 3); x = p.x; z = p.z; yaw = p.yaw; }
         else if (u.at === 'ST') { x = home.x[0]!; z = home.z[0]!; yaw = -Math.PI / 2; }
         else { const p = getPath(`F|${i}|ST|${u.at}|0`), n = p.x.length - 1; x = p.x[n]!; z = p.z[n]!; yaw = Math.atan2(-(z - p.z[n - 1]!), x - p.x[n - 1]!); }
-        const old = yaws.get(d.id); if (old !== undefined) { let q = yaw - old; q = Math.atan2(Math.sin(q), Math.cos(q)); const lim = f.dt * Math.max(1, f.snap.speed) * 1.1; yaw = old + THREE.MathUtils.clamp(q, -lim, lim); } yaws.set(d.id, yaw);
+        ({ x, z, yaw } = slides.put(d.id, u.m ? u.m.p : u.at, { x, y: 0, z, yaw }, f.dt, f.snap.speed, 14));
+        const old = yaws.get(d.id); if (old !== undefined) { let q = yaw - old; q = Math.atan2(Math.sin(q), Math.cos(q)); const lim = f.dt * Math.max(1, f.snap.speed) * 1.1; yaw = old + THREE.MathUtils.clamp(q * ease(f.dt * Math.max(1, f.snap.speed), 6), -lim, lim); } yaws.set(d.id, yaw);
         if (!out) return;
         (d.kind === 'tender' ? tender : command).put(put(x, 0, z, yaw)); const me = M.clone(), inc = u.inc ? re.inc[u.inc] : undefined;
         items.push({ id: d.id, label: nameOf(d.id), x: x - Math.cos(yaw) * (m.wb / 2), y: 0, z: z + Math.sin(yaw) * (m.wb / 2), yaw, size: m.size, ...(inc ? { tone: 'warn' as const } : { quiet: true }) });
