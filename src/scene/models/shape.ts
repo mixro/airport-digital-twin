@@ -73,6 +73,8 @@ export function painted(m: THREE.MeshStandardMaterial): THREE.MeshStandardMateri
   m.customProgramCacheKey = () => `${key}-painted`;
   return m;
 }
+/** Sends only the used part of a buffer to the graphics card. Full buffers cost time in every picture. */
+export function part(a: THREE.BufferAttribute, n: number) { a.clearUpdateRanges(); if (n > 0) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
 /** Instanced mesh with room for `n` objects and the two paint colours. */
 export class Fleet {
   readonly mesh: THREE.InstancedMesh;
@@ -90,5 +92,5 @@ export class Fleet {
     return this.count++;
   }
   color(i: number, k: THREE.Color) { if (i >= 0) this.mesh.setColorAt(i, k); }
-  end() { this.mesh.count = this.count; this.mesh.visible = this.count > 0; this.mesh.instanceMatrix.needsUpdate = true; if (this.tail) { this.tail.needsUpdate = true; this.accent!.needsUpdate = true; } if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true; }
+  end() { this.mesh.count = this.count; this.mesh.visible = this.count > 0; for (const a of [this.mesh.instanceMatrix, this.tail, this.accent, this.mesh.instanceColor]) if (a) part(a, this.count); }
 }

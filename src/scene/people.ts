@@ -12,7 +12,8 @@ import { t } from '@/i18n';
 import { query } from '@/twin/store';
 import { Batch } from './batch';
 import { floodlit } from './flood';
-import { Fleet, painted, Shape } from './models/shape';
+import { Fleet, painted, part, Shape } from './models/shape';
+import { ease, Slides, Slots, turn } from './smooth';
 import type { Frame, Item, SceneLayer } from './world';
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
@@ -42,7 +43,7 @@ function personMaterial() {
 interface Way { p: P3[]; s: number[]; len: number }
 const way = (p: P3[]): Way => { const s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1]! + Math.hypot(p[i]![0] - p[i - 1]![0], p[i]![1] - p[i - 1]![1], p[i]![2] - p[i - 1]![2])); return { p, s, len: s[s.length - 1]! }; };
 const spot = { x: 0, y: 0, z: 0, yaw: 0 };
-interface Body { id: number; out?: string | undefined; n: number; a: string; b: string; w?: Walk; t0: number; t1: number; mode: number; marks: number; bags: number; x: number; y: number; z: number; yaw: number; far: number; seen: number; ph: number }
+interface Body { id: number; out?: string | undefined; n: number; a: string; b: string; w?: Walk; t0: number; t1: number; mode: number; marks: number; bags: number; x: number; y: number; z: number; yaw: number; far: number; seen: number; ph: number; v: number; swing: number }
 
 /** People, bags, belts and information screens. */
 let shared = new Map<number, Body>();
@@ -89,6 +90,7 @@ export function peopleLayer(): SceneLayer {
   };
 
   const zoneWay = ZONES.map((d) => way(d.path)), loopWay = ZONES.map((d) => (d.kind === 'carousel' ? way(carouselLoop(Number(d.id.split('-')[1]) - 1)) : undefined));
+  const walkers = new Slides(80), riders = new Slides(12), cells = new Slots(), heads = new Map<number, number>();
   let only: Level | null = null, bodies = new Map<number, Body>(), list: Body[] = [], belts: Belts | null = null, beltAt = 0, items: Item[] = [], ask = 0, askB = 0, paintAt = 0;
   const steady = (b: Body): number => {
     const k = b.b, n = Number(k.split('.')[1] ?? 0);
@@ -99,7 +101,7 @@ export function peopleLayer(): SceneLayer {
   const load = (c: Crowd) => {
     const next = new Map<number, Body>(), R = c.rows;
     for (let i = 0; i < R.length; i += 9) {
-      const id = R[i]!, a = c.keys[R[i + 2]!]!, [b, out] = c.keys[R[i + 3]!]!.split('|') as [string, string?], old = bodies.get(id), o: Body = old ?? { id, n: 1, a, b, t0: 0, t1: 0, mode: 0, marks: 0, bags: 0, x: NaN, y: 0, z: 0, yaw: 0, far: 0, seen: 0, ph: hash(id, 1) * 6 };
+      const id = R[i]!, a = c.keys[R[i + 2]!]!, [b, out] = c.keys[R[i + 3]!]!.split('|') as [string, string?], old = bodies.get(id), o: Body = old ?? { id, n: 1, a, b, t0: 0, t1: 0, mode: 0, marks: 0, bags: 0, x: NaN, y: 0, z: 0, yaw: 0, far: 0, seen: 0, ph: hash(id, 1) * 6, v: 0, swing: 0 };
       o.out = out; if (!old || old.a !== a || old.b !== b || old.mode !== R[i + 6]) { o.w = undefined; o.a = a; o.b = b; }
       o.n = R[i + 1]!; o.t0 = R[i + 4]!; o.t1 = R[i + 5]!; o.mode = R[i + 6]!; o.marks = R[i + 7]!; o.bags = R[i + 8]!; next.set(id, o);
     }
@@ -145,10 +147,18 @@ export function peopleLayer(): SceneLayer {
       const px = f.snap.mods.pax as PaxView | undefined;
       if (people) {
         list = [];
+        walkers.begin();
         for (const b of bodies.values()) {
-          const q = locate(b, f.t), first = Number.isNaN(b.x), dx = q.x - b.x, dz = q.z - b.z, d = Math.hypot(dx, dz), slow = b.mode === 3 && d < 8 && d > 0.02 && !first;
-          if (slow) { const k = Math.min(1, (1.6 * Math.max(1, f.snap.speed) * f.dt) / d); b.x += dx * k; b.z += dz * k; b.yaw = k < 1 ? Math.atan2(dx, dz) : q.yaw; b.far = 1; } else { b.x = q.x; b.z = q.z; b.yaw = q.yaw; b.far = b.mode === 0 && b.t1 > b.t0 && f.t < b.t1 ? 1 : 0; }
-          b.y = q.y;
+          const q = locate(b, f.t), first = Number.isNaN(b.x), v = Math.max(1, f.snap.speed), d = Math.hypot(q.x - b.x, q.z - b.z), walking = b.mode === 0 && b.t1 > b.t0; let aim = q.yaw;
+          // In a queue people step forward to the next free place. All others follow their way.
+          if (b.mode === 3 && !first && d < 15 * v && Math.abs(q.y - b.y) < 2) {
+            b.v += (Math.min(1.5, d * 3) - b.v) * ease(f.dt * v, 8); const m = Math.min(d, b.v * v * f.dt), k = d > 0 ? m / d : 0; aim = d > 0.12 ? Math.atan2(q.x - b.x, q.z - b.z) : q.yaw;
+            b.x += (q.x - b.x) * k; b.z += (q.z - b.z) * k; b.y += (q.y - b.y) * k; b.far = d > 0.12 ? 1 : 0; const p = walkers.put(b.id, 'q', b, f.dt, v, 1.6); p.x = b.x; p.y = b.y; p.z = b.z;
+          } else {
+            const x = b.x, z = b.z, key = `${b.a}>${b.b}/${b.mode}`; spot.yaw = 0; const p = walkers.put(b.id, key, spot, f.dt, v, 2.2, 11); b.x = p.x; b.y = p.y; b.z = p.z; b.v = 0;
+            const g = first ? 0 : Math.hypot(b.x - x, b.z - z); b.far = (walking && f.t < b.t1 && f.t > b.t0) || g > 0.2 * f.dt * v ? 1 : 0;
+          }
+          b.yaw = first ? aim : b.yaw + turn(b.yaw, aim) * ease(f.dt * Math.min(20, v), 7); b.swing += ((f.snap.speed ? b.far : 0) - b.swing) * ease(f.dt, 7);
           const l = levelOf(b.y), outside = b.z > 684 || (b.y < 1 && Math.abs(b.x) > 164.5);
           if (b.id !== sel && (one ? l !== one && !(b.y > LEVELS[one] - 1 && b.y < LEVELS[one] + 4) : !inner && !outside)) continue;
           b.seen = Math.hypot(b.x - c.x, b.y - c.y, b.z - c.z); list.push(b);
@@ -161,7 +171,7 @@ export function peopleLayer(): SceneLayer {
           const sin = Math.sin(b.yaw), cos = Math.cos(b.yaw); if (b.far) b.ph += move;
           for (let k = 0; k < b.n; k++) {
             const side = k ? ((k % 2 ? 1 : -1) * 0.62 * Math.ceil(k / 2)) : 0, back = k ? 0.25 + hash(b.id, k + 9) * 0.35 : 0, child = b.n > 2 && k > 1, x = b.x + cos * side - sin * back, z = b.z - sin * side - cos * back;
-            person(x, b.y, z, b.yaw, b.id * 7 + k, b.far ? Math.sin(b.ph + k) * 0.42 : 0, null, child ? 0.62 + hash(b.id, k) * 0.15 : 0.92 + hash(b.id, k + 3) * 0.14);
+            person(x, b.y, z, b.yaw, b.id * 7 + k, Math.sin(b.ph + k) * 0.42 * b.swing, null, child ? 0.62 + hash(b.id, k) * 0.15 : 0.92 + hash(b.id, k + 3) * 0.14);
           }
           const wheels = b.bags + (hash(b.id, 5) > 0.45 ? 1 : 0);
           if (b.seen < 180) for (let k = 0; k < Math.min(4, wheels); k++) { const i = cases.put(mat(b.x - sin * (0.55 + k * 0.35) - cos * 0.3, b.y, b.z - cos * (0.55 + k * 0.35) + sin * 0.3, b.yaw, 0, 1, k < b.bags ? 1.1 : 0.8, 1)); cases.color(i, hue(pick(CASE, b.id, k + 20))); }
@@ -170,15 +180,19 @@ export function peopleLayer(): SceneLayer {
         if (px && inner) staffAt(px);
       }
       if (inner && belts) {
-        const view = f.snap.mods.baggage as BagView, ahead = Math.max(0, Math.min(30, f.t - beltAt)), R = belts.rows, pow = f.snap.supply['LV-BH']?.on !== false;
+        const view = f.snap.mods.baggage as BagView, ahead = Math.max(-60, Math.min(30, f.t - beltAt)), R = belts.rows, pow = f.snap.supply['LV-BH']?.on !== false;
+        riders.begin(); cells.begin();
         for (let i = 0; i < R.length; i += 4) {
           const id = R[i]!, k = R[i + 1]!, d = ZONES[k]!, u = R[i + 2]! + belts.rate[k]! * ahead; let x: number, y: number, z: number, yaw: number;
-          if (d.kind === 'store') { const n = i % 432; x = 36.9 + (n % 12) * 8 + Math.floor((n % 36) / 12) * 1.9; z = [656.5, 661.5, 666.5][Math.floor(n / 36) % 3]!; y = -5.42 + (Math.floor(n / 108) % 4) * 1.05; yaw = 0; if (x > 131) continue; }
-          else { const L = loopWay[k], q = L && u > 1 ? at(L, (((u - 1) * d.time * 0.6) / L.len + hash(id, 6)) % 1) : at(zoneWay[k]!, d.loop ? ((u % 1) + 1) % 1 : Math.min(1, Math.max(0, u))); x = q.x; y = q.y + 0.06; z = q.z; yaw = q.yaw + (hash(id, 8) - 0.5) * 0.3; }
+          if (d.kind === 'store') { const n = cells.of(id) % 432; x = 36.9 + (n % 12) * 8 + Math.floor((n % 36) / 12) * 1.9; z = [656.5, 661.5, 666.5][Math.floor(n / 36) % 3]!; y = -5.42 + (Math.floor(n / 108) % 4) * 1.05; yaw = 0; if (x > 131) continue; }
+          else { const L = loopWay[k], q = L && u > 1 ? at(L, (((u - 1) * d.time * 0.6) / L.len + hash(id, 6)) % 1) : at(zoneWay[k]!, d.loop ? ((u % 1) + 1) % 1 : Math.min(1, Math.max(0, u))); x = q.x; y = q.y + 0.06; z = q.z; yaw = q.yaw + (hash(id, 8) - 0.5) * 0.3;
+            // Bags change to the next belt, turn at corners and wait without a jump.
+            const p = riders.put(id, `${k}/${beltAt}`, { x, y, z, yaw: 0 }, f.dt, f.snap.speed, 2.5); x = p.x; y = p.y; z = p.z; const w = heads.get(id); yaw = w === undefined ? yaw : w + turn(w, yaw) * ease(f.dt * Math.max(1, Math.min(20, f.snap.speed)), 5); heads.set(id, yaw); }
           if (id !== bagSel && one ? (one === 'L1' ? y < 6 : one === 'L0' ? d.kind !== 'carousel' || y < 0.3 : one === 'B1' ? y > 0 : true) : false) continue;
           if (id === bagSel) items.push({ id: `BG-${id}`, label: `${t('bg.one')} ${bagTag(id)}`, x, y, z, yaw, size: [0.8, 0.6, 0.5], indoor: levelOf(y), minor: true });
           bags.color(bags.put(mat(x, y, z, yaw)), hue(id === bagSel ? '#ffd166' : pick(CASE, id, 21)));
         }
+        cells.end(); if (heads.size > 4000) heads.clear();
         if (low) pieces.forEach(({ k, a, b, w }) => {
           if (one && a[1] > 0 && b[1] > 0) return;
           const z = view.z[ZONES[k]!.id]!, l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), yaw = Math.atan2(b[0] - a[0], b[2] - a[2]), pitch = -Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, mz = (a[2] + b[2]) / 2;
@@ -187,7 +201,7 @@ export function peopleLayer(): SceneLayer {
         });
       }
       for (const x of [crowd, cases, bags, belt, rail]) x.end();
-      stepAttr.needsUpdate = true;
+      part(stepAttr, crowd.count);
     },
     items: () => items,
   };

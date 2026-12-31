@@ -18,10 +18,12 @@ import { CameraRig, type View } from './cameras';
 import { Batch, disposeTree } from './batch';
 import { LAYERS } from './layers';
 import { powerLights } from './flood';
+import { cutAll, ease } from './smooth';
 
 /** A moving object that a person can select, follow and label. */
 export interface Item { id: string; label: string; x: number; y: number; z: number; yaw: number; size: [number, number, number]; tone?: 'ok' | 'warn' | 'crit'; indoor?: Level; minor?: boolean; quiet?: boolean }
-export interface Frame { t: number; dt: number; snap: TwinSnapshot; cam: THREE.PerspectiveCamera; view: View; level: Level; day: number; show: Record<string, boolean>; detail: number; selected: string | null; focus: THREE.Vector3; inner: boolean }
+/** `wind` moves smoke softly. `calm` is a clock for smoke and other decoration: it never runs faster than four times. */
+export interface Frame { t: number; dt: number; snap: TwinSnapshot; cam: THREE.PerspectiveCamera; view: View; level: Level; day: number; show: Record<string, boolean>; detail: number; selected: string | null; focus: THREE.Vector3; inner: boolean; wind: { x: number; z: number }; calm: number }
 /** One system's drawing in the 3D scene. */
 export interface SceneLayer { group: THREE.Object3D; update(f: Frame): void; items?(): Item[]; overlay?: string }
 export type Label = { id: string; text: string; x: number; y: number; z: number; tone: 'plain' | 'warn' | 'crit' | 'sel'; rank: number };
@@ -53,6 +55,10 @@ export class World {
   private last = performance.now();
   private labelAt = 0;
   private wetness = 0;
+  private cuts = -1;
+  private followed: string | null = null;
+  private wind = { x: 0, z: 0 };
+  private calm = 0;
   private assets = [...REGISTRY.assets.values()];
 
   constructor() {
@@ -71,12 +77,12 @@ export class World {
     this.zones.position.y = 0.25; this.zones.visible = false; s.add(this.zones);
   }
 
-  update(snap: TwinSnapshot, t: number, cam: THREE.PerspectiveCamera, gl: THREE.WebGLRenderer, height: number) {
+  update(snap: TwinSnapshot, t: number, cuts: number, cam: THREE.PerspectiveCamera, gl: THREE.WebGLRenderer, height: number) {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    const sel = this.item(this.selected);
-    this.rig.follow = sel ? _v.set(sel.x, sel.y, sel.z) : null; if (sel) this.rig.followYaw = sel.yaw;
-    this.rig.update(dt, cam); this.eye.copy(cam.position);
+    if (cuts !== this.cuts) { this.cuts = cuts; cutAll(); }
+    if (this.selected !== this.followed) { this.followed = this.selected; this.rig.refollow(); }
+    let sel = this.item(this.selected);
     // Who follows a person inside a building sees that floor open, like in the inside view.
     const rig = this.rig.state, g = rig.view === 'follow' && sel?.indoor ? { ...rig, view: 'inside' as View, level: sel.indoor } : rig, w = snap.mods.weather as WeatherState, agl = snap.mods.agl as AglState;
     const indoor = g.view === 'inside' || g.view === 'xray' || g.view === 'under', sa = this.selected ? REGISTRY.assets.get(this.selected) : undefined, open = (g.view === 'overview' && !!sa && !LOW_PRIO.has(sa.kind) && !!buildingAt(sa.pos[0], sa.pos[2])) || (g.view === 'overview' && !!sel?.indoor), key = `${g.view}/${g.level}/${open}`;
@@ -87,6 +93,8 @@ export class World {
       this.ground.ghost(g.view === 'inside' && g.level === 'B1' ? 0.04 : g.view === 'under' ? 0.14 : g.view === 'xray' ? 0.4 : 1);
       this.lamps.points.visible = !(g.view === 'inside' && g.level === 'B1');
     }
+    // The wind of the engine changes in small steps each second.
+    { const a = (w.windDir * Math.PI) / 180, k = ease(dt, 0.8); this.wind.x += (-Math.sin(a) * w.windKt * 0.35 - this.wind.x) * k; this.wind.z += (Math.cos(a) * w.windKt * 0.35 - this.wind.z) * k; this.calm += dt * Math.min(4, snap.speed); }
     this.sky.update(t, w, indoor || (g.view === 'walk' && g.wy > 0), snap.speed === 0);
     if (g.view === 'walk' && g.wy !== 0 && g.wz > 335) { this.sky.hemi.color.set('#fff6e6'); this.sky.hemi.groundColor.set('#b3a58c'); this.sky.hemi.intensity = 1.5; }
     this.wetness += (Math.min(1, w.rain / 4) - this.wetness) * Math.min(1, dt * 0.6); this.ground.wet(this.wetness);
@@ -97,6 +105,11 @@ export class World {
     for (const c of CIRCUITS) lv[c.id] = { light: amps2light(agl.c[c.id]?.amps ?? 0), failed: agl.c[c.id]?.failed ?? 0 };
     this.lamps.set(lv, w.vis, this.sky.day, height, agl.bars);
     this.zones.visible = !!this.show.zones;
+    const frame: Frame = { t, dt, snap, cam, view: g.view, level: g.level, day: this.sky.day, show: this.show, detail: this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.6 : 0.3, selected: this.selected, focus: this.rig.focus, inner: indoor || open || (g.view === 'walk' && g.wz > 335), wind: this.wind, calm: this.calm };
+    for (const l of this.layers) l.update(frame);
+    // The camera moves after the objects. So it looks at the place of this picture and not of the last one.
+    sel = this.item(this.selected); this.rig.follow = sel ? _v.set(sel.x, sel.y, sel.z) : null;
+    this.rig.update(dt, cam); this.eye.copy(cam.position);
     // Shadows follow the place that the camera looks at.
     const span = this.rig.orbit ? THREE.MathUtils.clamp(this.rig.s.dist * 0.8, 60, 1400) : g.view === 'walk' ? 90 : 700, f = this.rig.focus, sc = this.sky.sun.shadow.camera, snapTo = (span * 2) / 32;
     const fx = Math.round(f.x / snapTo) * snapTo, fz = Math.round(f.z / snapTo) * snapTo, D = 2600;
@@ -107,10 +120,8 @@ export class World {
     const light = this.sky.day * 4 + w.cloud * 2 + (w.vis < 2000 ? 1 : 0);
     if (Math.abs(light - this.envAt) > 0.35) { this.envAt = light; const pm = new THREE.PMREMGenerator(gl), es = new THREE.Scene(); const d = new THREE.Mesh(this.sky.dome.geometry, this.sky.dome.material); d.frustumCulled = false; es.add(d); const rt = pm.fromScene(es, 0, 0.1, 200); this.scene.environment = rt.texture; this.env?.dispose(); this.env = rt; pm.dispose(); }
     this.scene.environmentIntensity = 0.35 + 0.25 * this.sky.day;
-    const frame: Frame = { t, dt, snap, cam, view: g.view, level: g.level, day: this.sky.day, show: this.show, detail: this.quality === 'high' ? 1 : this.quality === 'medium' ? 0.6 : 0.3, selected: this.selected, focus: this.rig.focus, inner: indoor || open || (g.view === 'walk' && g.wz > 335) };
-    for (const l of this.layers) l.update(frame);
     this.drawSelection(sel);
-    if (now - this.labelAt > 200) { this.labelAt = now; this.makeLabels(snap, cam); }
+    if (now - this.labelAt > 200) { this.labelAt = now; this.makeLabels(snap, cam); } else this.moveLabels();
   }
 
   items(): Item[] { return this.layers.flatMap((l) => l.items?.() ?? []); }
@@ -149,6 +160,11 @@ export class World {
     for (const i of this.items()) test(i.id, i.x, i.y + i.size[1] / 2, i.z, i.size[0], i.size[1], i.size[2], false, i.yaw);
     for (const a of this.assets) if (this.visible(a)) test(a.id, ...this.box(a), LOW_PRIO.has(a.kind));
     return best;
+  }
+  /** Labels are chosen five times each second, but they go with their object in every picture. */
+  private moveLabels() {
+    const m = new Map(this.labels.map((l) => [l.id, l]));
+    for (const s of this.layers) for (const i of s.items?.() ?? []) { const l = i.label ? m.get(i.id) : undefined; if (l?.text) { l.x = i.x; l.y = i.y + i.size[1] + 2; l.z = i.z; } }
   }
   private makeLabels(snap: TwinSnapshot, cam: THREE.PerspectiveCamera) {
     const out: Label[] = [], g = this.rig.state, c = cam.position, vis = (snap.mods.weather as WeatherState).vis * 1.2, room = g.view === 'inside' || (g.view === 'walk' && g.wz > 335 && g.wz < 682 && Math.abs(g.wx) < 165);

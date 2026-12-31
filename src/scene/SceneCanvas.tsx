@@ -41,7 +41,7 @@ function Driver({ world, labels }: { world: World; labels: React.RefObject<HTMLD
       gl.shadowMap.enabled = q !== 'low';
     }
     const cam = camera as THREE.PerspectiveCamera;
-    world.update(snap, simClock.now(), cam, gl, size.height * gl.getPixelRatio());
+    world.update(snap, simClock.tick(performance.now()), simClock.cuts, cam, gl, size.height * gl.getPixelRatio());
     gl.info.autoReset = false; gl.info.reset();
     gl.render(world.scene, cam);
     stats.calls = gl.info.render.calls; stats.tris = gl.info.render.triangles; stats.geometries = gl.info.memory.geometries; stats.textures = gl.info.memory.textures;

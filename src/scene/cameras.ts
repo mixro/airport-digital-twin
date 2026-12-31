@@ -30,11 +30,14 @@ export class CameraRig {
   pad = { x: 0, y: 0 };
   /** Position of the followed object. */
   follow: THREE.Vector3 | null = null;
-  followYaw = 0;
+  private held = false;
+  private off = new THREE.Vector3();
   readonly focus = new THREE.Vector3();
   private ptr = new Map<number, { x: number; y: number }>();
   private pinch = 0;
   private moved = 0;
+  /** The camera now follows another object: it glides there. */
+  refollow() { this.held = false; }
   onTap: (x: number, y: number) => void = () => {};
   onChange: () => void = () => {};
 
@@ -108,8 +111,13 @@ export class CameraRig {
       if (g.wy !== 0 && !onFloor(g.wx, g.wz)) { g.wz = clamp(g.wz, 601, 681); g.wx = clamp(g.wx, -164, 164); }
     } else if (this.orbit && g.view !== 'follow' && (mx || my)) this.pan(-mx * dt * 420, my * dt * 420, 700);
     if (on('q')) { g.yaw -= dt; g.look += dt * 0.6; } if (on('e')) { g.yaw += dt; g.look -= dt * 0.6; }
-    if (g.view === 'follow' && this.follow) { g.tx = this.follow.x; g.ty = this.follow.y + 3; g.tz = this.follow.z; }
-    for (const key of ['tx', 'ty', 'tz', 'dist', 'yaw', 'pitch', 'look', 'tilt', 'fov', 'nm', 'wx', 'wy', 'wz'] as const) s[key] += (g[key] - s[key]) * (g.view === 'follow' && key[0] === 't' && key !== 'tilt' ? Math.min(1, k * 2) : key[0] === 'w' ? 1 : k);
+    // The camera keeps an exact distance to the object. Only the way to a new object is soft. A soft follower would shake with every change of the picture rate.
+    const fo = g.view === 'follow' ? this.follow : null;
+    if (fo) {
+      g.tx = fo.x; g.ty = fo.y + 3; g.tz = fo.z; if (!this.held) { this.held = true; this.off.set(s.tx - g.tx, s.ty - g.ty, s.tz - g.tz); }
+      this.off.multiplyScalar(1 - k); s.tx = g.tx + this.off.x; s.ty = g.ty + this.off.y; s.tz = g.tz + this.off.z;
+    } else this.held = false;
+    for (const key of ['tx', 'ty', 'tz', 'dist', 'yaw', 'pitch', 'look', 'tilt', 'fov', 'nm', 'wx', 'wy', 'wz'] as const) if (!(fo && key[0] === 't' && key !== 'tilt')) s[key] += (g[key] - s[key]) * (key[0] === 'w' ? 1 : k);
     s.view = g.view; s.level = g.level; s.end = g.end;
     if (this.orbit) {
       const cp = Math.cos(s.pitch);
