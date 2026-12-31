@@ -10,6 +10,7 @@ import { SHIFTS } from '@/learn/shifts';
 import { EMPTY, useLearn } from '@/learn/store';
 import { usePrefs, type Level } from '@/twin/prefs';
 import { t } from '@/i18n';
+import { Tabs } from '../components/tabs';
 import { startExercise } from '../components/exercise';
 import { startJourney } from '../components/journey';
 import { startLesson } from '../components/lesson';
@@ -27,7 +28,7 @@ export default function Learn() {
   const [q, setQ] = useSearchParams(), tab = TABS.find((x) => x === q.get('tab')) ?? 'start', go = (x: string) => setQ(x === 'start' ? {} : { tab: x });
   return (
     <Page id="learn">
-      <div className="noprint mb-3 flex flex-wrap gap-1.5" role="group" aria-label={t('page.learn')}>{TABS.map((x) => <button key={x} data-tab={x} aria-pressed={tab === x} className={`btn text-sm ${tab === x ? 'btn-on' : ''}`} onClick={() => go(x)}>{t(`lc.tab.${x}`)}</button>)}</div>
+      <Tabs label={t('page.learn')} value={tab} className="mb-3">{TABS.map((x) => <button key={x} data-tab={x} aria-pressed={tab === x} className={`btn text-sm ${tab === x ? 'btn-on' : ''}`} onClick={() => go(x)}>{t(`lc.tab.${x}`)}</button>)}</Tabs>
       {tab === 'start' ? <Start go={go} /> : tab === 'lessons' ? <Lessons /> : tab === 'journeys' ? <Journeys /> : tab === 'faults' ? <Faults /> : tab === 'repair' ? <Repairs /> : tab === 'shifts' ? <Shifts /> : tab === 'quiz' ? <QuizTab /> : tab === 'glossary' ? <Glossary /> : <Teacher />}
     </Page>);
 }

@@ -91,6 +91,8 @@ Read this file and [SPEC.md](SPEC.md) at the start of every session.
 - The turning flight of an aircraft keeps its registration, and its arrival delay moves to the next flight (`prev` in the traffic module). `tests/links.test.ts` proves it.
 - Sounds are made by the browser (`src/app/sound.ts`). There are no sound files. Sound is off at the start.
 
+- Phone (31 December 2026): diagrams scroll in a box at a readable size (`Swipe` in `diagram.tsx`), tables with the class `cards` show each row as a card, and `src/app/phone.ts` holds the phone helpers. Touch sizes are in the last part of `src/styles/index.css`. `e2e/phone.spec.ts` checks every page on 320, 360 and 430 px and on a phone on its side.
+
 ## Open work and known limits
 
 - An automatic accessibility check finds only a part of all problems. No person with a screen reader has tested the app.

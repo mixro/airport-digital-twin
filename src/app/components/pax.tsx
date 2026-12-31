@@ -67,7 +67,7 @@ export function ServiceTable() {
   if (!px) return null;
   return (
     <div className="overflow-x-auto" tabIndex={0} role="group" aria-label={t('px.points')}>
-      <table className="min-w-[38rem] text-sm"><thead className="text-muted"><tr>{['name', 'queue', 'wait', 'use', 'space', 'open'].map((k) => <th key={k} className="cell">{t(`px.${k}`)}</th>)}</tr></thead>
+      <table className="cards below text-sm sm:min-w-[38rem]"><thead className="text-muted"><tr>{['name', 'queue', 'wait', 'use', 'space', 'open'].map((k) => <th key={k} className="cell">{t(`px.${k}`)}</th>)}</tr></thead>
         <tbody>{GROUPS.map((d) => {
           const g = px.g[d.id], c = ctl?.[`${d.id}.open`], m = pts?.[`${d.id}.wait`]?.v ?? 0, dens = pts?.[`${d.id}.density`]?.v ?? 99;
           return (

@@ -16,7 +16,7 @@ export const ui: Record<string, string> = {
   'top.theme': 'Light or dark theme', 'top.role': 'Role', 'top.alarms': 'Active alarms', 'top.level': 'Explanation level',
   'level.1': 'Beginner', 'level.2': 'Technician', 'level.3': 'Engineer',
   'sec.collapseAll': 'Collapse all', 'sec.expandAll': 'Expand all', 'sec.toggle': 'Open or close this section',
-  'dia.full': 'Full view', 'dia.leave': 'Leave full view', 'dia.in': 'Zoom in', 'dia.out': 'Zoom out', 'dia.fit': 'Fit',
+  'dia.full': 'Full view', 'dia.leave': 'Leave full view', 'dia.in': 'Zoom in', 'dia.out': 'Zoom out', 'dia.fit': 'Fit', 'dia.swipe': 'Swipe',
   'soon.title': 'This page is not built yet', 'soon.text': 'It comes in phase {n} of the build. The engine and the other pages already work.',
   'q.good': 'good', 'q.uncertain': 'uncertain', 'q.bad': 'bad', 'q.stale': 'stale', 'src.simulated': 'simulated', 'src.calculated': 'calculated', 'src.manual': 'manual',
   'prio.1': 'Critical', 'prio.2': 'High', 'prio.3': 'Medium', 'prio.4': 'Low',

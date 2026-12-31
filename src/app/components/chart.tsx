@@ -32,7 +32,7 @@ export function LineChart({ series, unit, height = 240, digits = 1, table = true
   const [box, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
-  const L = 52, R = 12, T = 10, B = 24;
+  const R = 12, T = 10, B = 24;
   const m = useMemo(() => {
     const all = series.flatMap((s) => s.v);
     const ts = series.flatMap((s) => (s.t.length ? [s.t[0]!, s.t[s.t.length - 1]!] : []));
@@ -43,6 +43,7 @@ export function LineChart({ series, unit, height = 240, digits = 1, table = true
     const ticks = niceTicks(lo, hi);
     return { t0: Math.min(...ts), t1: Math.max(Math.max(...ts), Math.min(...ts) + 60), lo: ticks[0]!, hi: ticks[ticks.length - 1]!, ticks };
   }, [series]);
+  const label = (y: number) => Number(y.toFixed(3)).toLocaleString('en-GB'), L = m ? Math.max(w < 480 ? 34 : 52, ...m.ticks.map((y) => label(y).length * 6.8 + 12)) : 52;
   if (!m) return <div ref={box} className="py-6 text-muted">{t('tr.wait')}</div>;
   const X = (x: number) => L + ((x - m.t0) / (m.t1 - m.t0)) * (w - L - R);
   const Y = (y: number) => T + (1 - (y - m.lo) / (m.hi - m.lo)) * (height - T - B);
@@ -66,7 +67,7 @@ export function LineChart({ series, unit, height = 240, digits = 1, table = true
         <div className="relative">
           <svg width={w} height={height} role="img" aria-label={`${series.map((s) => s.name).join(', ')} (${unit})`} className="block touch-pan-y"
             onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setHover(m.t0 + ((e.clientX - r.left - L) / (w - L - R)) * (m.t1 - m.t0)); }} onPointerLeave={() => setHover(null)}>
-            {m.ticks.map((y) => <g key={y}><line x1={L} x2={w - R} y1={Y(y)} y2={Y(y)} stroke="var(--line)" strokeWidth={1} opacity={0.7} /><text x={L - 6} y={Y(y) + 4} fontSize={12} textAnchor="end" fill="var(--muted)">{Number(y.toFixed(3)).toLocaleString('en-GB')}</text></g>)}
+            {m.ticks.map((y) => <g key={y}><line x1={L} x2={w - R} y1={Y(y)} y2={Y(y)} stroke="var(--line)" strokeWidth={1} opacity={0.7} /><text x={L - 6} y={Y(y) + 4} fontSize={12} textAnchor="end" fill="var(--muted)">{label(y)}</text></g>)}
             {xt.map((x) => <text key={x} x={X(x)} y={height - 6} fontSize={12} textAnchor="middle" fill="var(--muted)">{hm(x)}</text>)}
             {series.map((s, i) => <polyline key={s.name} fill="none" stroke={COLORS[i]} strokeWidth={2} strokeLinejoin="round" points={s.t.map((x, k) => `${X(x).toFixed(1)},${Y(s.v[k]!).toFixed(1)}`).join(' ')} />)}
             {hx !== null && <line x1={X(hx)} x2={X(hx)} y1={T} y2={height - B} stroke="var(--muted)" />}

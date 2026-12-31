@@ -25,7 +25,7 @@ export default function Fuel() {
         <Section id="aircraft" title={t('fu.aircraft')}><FuelJobs /></Section><Section id="leak" title={t('fu.leakTitle')}><LeakFinder /></Section><Section id="account" title={t('fu.account')}><FuelAccount /></Section>
         <Section id="trucks" title={t('fu.trucks')}><FuelTrucks /></Section>
         <Section id="trend" title={t('sys.trend')}><TrendBlock groups={[{ name: t('point.bar'), ids: ['FUEL-1.bar'] }, { name: t('point.fuelflow'), ids: ['FUEL-1.fuelflow'] }, { name: t('fu.tanks'), ids: TANKS.map((k) => `${k.id}.level`) }, { name: t('fu.leakTitle'), ids: SECTIONS.map((q) => `${q.id}.bar`) }, { name: t('point.oil'), ids: ['POND-1.oil'] }]} /></Section>
-        <Section id="alarms" title={t('ov.alarms')}><AlarmList system="fuel" /><AlarmList system="water" /></Section>
+        <Section id="alarms" title={t('ov.alarms')}><AlarmList system={['fuel', 'water']} /></Section>
       </div>
     </Page>
   );

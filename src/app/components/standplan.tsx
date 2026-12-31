@@ -19,7 +19,7 @@ export function StandPlan({ onPick, sel, small }: { onPick: (f: Flight) => void;
           const fl = Object.values(tr.flights).filter((f) => f.stand === s.id && !(GONE.includes(f.st) && !f.aobt) && eobt(f) > a && eibt(f) < b), shut = tr.standsClosed.includes(s.id);
           return (
             <div key={s.id} className="flex items-center border-t border-line/60">
-              <button className="flex w-24 shrink-0 items-baseline gap-1.5 px-1 text-left text-sm hover:bg-panel2" title={t(shut ? 'st.open' : 'st.close')} onClick={() => void send('stand.close', `STAND-${s.id}`, { on: !shut })}><b className={shut ? 'text-warn' : ''}>{s.id}</b><span className="truncate text-xs text-muted">{shut ? t('st.closed') : t(`st.size.${s.size}`)}</span></button>
+              <button className="sticky left-0 z-10 flex w-24 shrink-0 items-baseline gap-1.5 bg-panel px-1 text-left text-sm hover:bg-panel2" title={t(shut ? 'st.open' : 'st.close')} onClick={() => void send('stand.close', `STAND-${s.id}`, { on: !shut })}><b className={shut ? 'text-warn' : ''}>{s.id}</b><span className="truncate text-xs text-muted">{shut ? t('st.closed') : t(`st.size.${s.size}`)}</span></button>
               <div className={`relative min-w-0 flex-1 ${small ? 'h-[1.15rem]' : 'h-7'}`}>
                 {ticks.map((x) => <i key={x} aria-hidden className="absolute inset-y-0 w-px bg-line/50" style={{ left: `${X(x)}%` }} />)}
                 {fl.map((f) => { const s0 = X(eibt(f)), e0 = X(eobt(f)), late = eobt(f) - f.std > 900; return <span key={f.id}>

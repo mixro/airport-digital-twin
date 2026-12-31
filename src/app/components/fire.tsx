@@ -49,7 +49,7 @@ export function EffectTable({ id }: { id: string }) {
 export function ZoneTable() {
   const s = useFire(), select = useTwin((x) => x.select); if (!s) return null;
   return (
-    <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-muted">{['fi.zone', 'fi.state', 'point.temp', 'point.smoke', 'fi.detectors', 'fi.sprinkler'].map((k) => <th key={k} className="cell">{t(k)}</th>)}</tr></thead>
+    <div className="overflow-x-auto"><table className="cards w-full text-sm"><thead><tr className="text-left text-muted">{['fi.zone', 'fi.state', 'point.temp', 'point.smoke', 'fi.detectors', 'fi.sprinkler'].map((k) => <th key={k} className="cell">{t(k)}</th>)}</tr></thead>
       <tbody>{FIRE_ZONES.map((d) => { const z = s.z[d.id]!; return <tr key={d.id}><td className="cell"><button className="text-left text-accent underline underline-offset-2 first-letter:uppercase" onClick={() => select(d.id)}>{d.tag}</button></td><td className="cell"><Status tone={zoneTone(z)}>{t(`fi.st.${z.st}`)}</Status></td><td className="cell text-right">{fmt(z.temp, 0)} °C</td><td className="cell text-right">{fmt(z.sm, 0)} %</td><td className="cell">{z.det} / 2</td><td className="cell">{t(z.spr ? 'fi.sprOpen' : 'fi.sprShut')}</td></tr>; })}</tbody></table></div>
   );
 }

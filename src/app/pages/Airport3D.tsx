@@ -10,6 +10,7 @@ import { useEngineSound } from '../sound';
 import { has, t } from '@/i18n';
 import { useTwin } from '@/twin/store';
 import { usePrefs } from '@/twin/prefs';
+import { usePhone } from '../phone';
 import { fmt, nameOf } from '../components/ui';
 import { AssetPanel } from '../components/asset';
 
@@ -29,7 +30,7 @@ export default function Airport3D() {
 
 function Hud({ world, params, setParams }: { world: World; params: URLSearchParams; setParams: ReturnType<typeof useSearchParams>[1] }) {
   const [cam, setCam] = useState<CamState>(world.rig.state);
-  const [panel, setPanel] = useState<'layers' | 'list' | null>(null);
+  const phone = usePhone(), [panel, setPanel] = useState<'layers' | 'list' | null>(null);
   const [show, setShow] = useState({ ...world.show });
   const [map, setMap] = useState(false);
   const [path, setPath] = useState<string[]>([]);
@@ -106,7 +107,7 @@ function Hud({ world, params, setParams }: { world: World; params: URLSearchPara
       )}
       {panel === 'list' && <ListView onPick={(id) => { select(id); goTo(world, id); }} onClose={() => setPanel(null)} className={glass} />}
 
-      <SearchBox world={world} className={glass} />
+      {!(phone && panel === 'list') && <SearchBox world={world} className={glass} />}
       {map && <MiniMap world={world} className={glass} />}
 
       {cam.view === 'approach' && (

@@ -13,7 +13,7 @@ import { t } from '@/i18n';
 function Vehicles() {
   const st = useStands()!, list = Object.values(st.v);
   return (
-    <table className="text-sm"><thead className="text-muted"><tr><th className="cell">{t('st.kind')}</th><th className="cell">{t('st.total')}</th><th className="cell">{t('st.busy')}</th><th className="cell">{t('st.out')}</th><th className="cell">{t('st.short')}</th></tr></thead>
+    <table className="cards text-sm"><thead className="text-muted"><tr><th className="cell">{t('st.kind')}</th><th className="cell">{t('st.total')}</th><th className="cell">{t('st.busy')}</th><th className="cell">{t('st.out')}</th><th className="cell">{t('st.short')}</th></tr></thead>
       <tbody>{(Object.keys(FLEET) as VehicleKind[]).map((k) => { const v = list.filter((x) => x.k === k), out = v.filter((x) => x.out).length, short = st.short[k] ?? 0; return (
         <tr key={k}><td className="cell">{t(`veh.${k}`)}</td><td className="cell">{v.length}</td><td className="cell">{v.filter((x) => x.f).length}</td>
           <td className="cell"><span className="flex items-center gap-1"><button className="btn min-h-7 px-2" aria-label={`${t('st.back')}: ${t(`veh.${k}`)}`} disabled={!out} onClick={() => void setOut(k, out - 1)}>−</button><b className="w-5 text-center">{out}</b><button className="btn min-h-7 px-2" aria-label={`${t('st.takeout')}: ${t(`veh.${k}`)}`} disabled={out >= v.length} onClick={() => void setOut(k, out + 1)}>+</button></span></td>
